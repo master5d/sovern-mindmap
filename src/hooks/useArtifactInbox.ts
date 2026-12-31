@@ -239,6 +239,7 @@ export function processArtifactPoll(entries: ArtifactEntry[]): number {
 export function useArtifactInbox(): number {
   const [pendingCount, setPendingCount] = useState(0);
   useEffect(() => {
+    if (import.meta.env.MODE === 'demo') return;
     let cancelled = false;
     let timer: ReturnType<typeof setTimeout>;
     // Отступ обязателен именно здесь: в Tauri-сборке middleware нет вовсе,

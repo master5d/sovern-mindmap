@@ -138,6 +138,7 @@ export function KanbanBoard() {
       return;
     }
     updateNodeData(id, { status }); // optimistic
+    if (import.meta.env.MODE === 'demo') return;
     try {
       const res = await fetch('/api/feedback/status', {
         method: 'POST',

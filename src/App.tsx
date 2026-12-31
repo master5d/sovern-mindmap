@@ -292,7 +292,7 @@ function Flow() {
     </div>}
     <div inert={labOpen || !boardsReady} style={{ width: '100vw', height: '100vh', backgroundColor: 'var(--bg-canvas)', position: 'relative', visibility: labOpen ? 'hidden' : undefined }}>
       <EditModeBanner saveState={saveState} />
-      {!presentationMode && !learnMode && <AiPromptBar notify={notify} />}
+      {!presentationMode && !learnMode && import.meta.env.MODE !== 'demo' && <AiPromptBar notify={notify} />}
       <ReactFlow
         nodes={renderNodes}
         edges={renderEdges}

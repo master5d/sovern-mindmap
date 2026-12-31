@@ -2,6 +2,10 @@
 
 Map out a project, then use the same board to see deadlines, priorities or work in progress. Switch between **mind map, diagram, priority matrix, timeline, Kanban and outline** in the browser or the Tauri desktop app.
 
+**[Open the editor](https://master5d.github.io/sovern-mindmap/)** · **[Explore Lab View](https://master5d.github.io/sovern-mindmap/?view=lab)**
+
+Try the community garden board or simulate an outage in a fictional lab. The demo keeps edits in this browser. Clearing site data removes them. Use sample data only. AI, MCP sync and the artifact inbox require a local setup.
+
 [Quick start](#run-locally) · [Lab View walkthrough](#try-lab-view) · [MCP and AI](#optional-integrations) · [Apache 2.0](LICENSE)
 
 ![Community garden mind map with three project branches, task budgets and dates in the dark theme](docs/garden.png)
@@ -58,11 +62,13 @@ AI generation in the development server expects an optional local gateway at `ht
 | --- | --- |
 | `npm test` | Vitest checks |
 | `npm run build` | TypeScript check and web build in dist |
+| `npm run build:demo` | Static Pages build for /sovern-mindmap/ in dist |
 | `npm run build:tunnel` | Embeddable editor bundle |
 | `npm run tauri dev` | Desktop development with Rust and Tauri prerequisites |
 | `npm run build:lab` | Debug desktop build without an installer |
 
 After a web build, `python scripts/boards_browser.py` runs isolated editor checks with Python Playwright and Chromium installed. Pass `--channel msedge` to use Edge.
+After `npm run build:demo`, run `python scripts/demo_browser.py` to check browser persistence and the Lab View outage timeline. Add `--live` to check GitHub Pages instead.
 
 See the [product scope](docs/PRD.md) and [backlog](BACKLOG.md).
 

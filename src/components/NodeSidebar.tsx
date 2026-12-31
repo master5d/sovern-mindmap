@@ -12,7 +12,7 @@ export const NodeSidebar = () => {
   const handleChange = (field: string, value: any) => {
     updateNodeData(selectedNodeId!, { [field]: value });
     // fb_-тикеты: статус персистится в feedback.jsonl через dev-middleware
-    if (field === 'status' && selectedNodeId!.startsWith('fb_')) {
+    if (import.meta.env.MODE !== 'demo' && field === 'status' && selectedNodeId!.startsWith('fb_')) {
       fetch('/api/feedback/status', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },

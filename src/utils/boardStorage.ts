@@ -17,8 +17,9 @@ export interface BoardsRegistry {
   activeBoardId: string;
 }
 
-const BOARDS_REGISTRY_KEY = 'sovern-boards';
-const LEGACY_WORKSPACE_KEY = 'sovern-workspace';
+const prefix = import.meta.env.MODE === 'demo' ? 'mindmap-demo:' : '';
+const BOARDS_REGISTRY_KEY = prefix + 'sovern-boards';
+const LEGACY_WORKSPACE_KEY = prefix + 'sovern-workspace';
 const boardContentKey = (id: string) => `${LEGACY_WORKSPACE_KEY}:${id}`;
 
 // Tauri appData file helpers.

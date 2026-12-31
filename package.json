@@ -8,6 +8,7 @@
     "dev": "vite",
     "dev:lab": "vite --open /?view=lab",
     "build": "tsc && vite build",
+    "build:demo": "tsc && vite build --mode demo --base=/sovern-mindmap/",
     "build:mcp": "tsc -p tsconfig.mcp.json",
     "build:tunnel": "vite build -c vite.tunnel.config.ts",
     "preview": "vite preview",

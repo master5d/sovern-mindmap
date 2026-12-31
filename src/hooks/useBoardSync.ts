@@ -40,6 +40,11 @@ export const useBoardSync = (
   onChangeRef.current = onChange;
 
   useEffect(() => {
+    if (import.meta.env.MODE === 'demo') {
+      // Pages has no board API. Restore browser state or seed the example.
+      void onFirstLoadRef.current(false);
+      return;
+    }
     let alive = true;
     let timer: ReturnType<typeof setTimeout>;
     let pending: AbortController | undefined;
