@@ -21,3 +21,17 @@ export function outline(project: string, radius: number): [number, number][] {
     return [r * Math.cos(angle), r * Math.sin(angle)]
   })
 }
+
+// The outside family matches the original project glyph. A second, smaller
+// contour separates projects which share the same silhouette.
+export function seal(id: string, radius: number) {
+  const seed = glyphSeed(id)
+  const lobes = 3 + ((seed >>> 17) % 6)
+  const angle = (seed & 3) * Math.PI / 8
+  const waist = 0.32 + ((seed >>> 5) & 3) * 0.06
+  return Array.from({ length: 2 * lobes }, (_, i): [number, number] => {
+    const a = angle + i * Math.PI / lobes
+    const r = radius * (i % 2 ? waist * 0.86 : 0.65)
+    return [Math.cos(a) * r, Math.sin(a) * r]
+  })
+}

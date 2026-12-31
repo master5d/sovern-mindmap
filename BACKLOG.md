@@ -25,3 +25,9 @@ Before picking another change, check the latest workflow and any outstanding acc
   1. Keep board actions visible and collapse Shapes by default on narrow screens. Check that the document fits the viewport and New board is reachable.
   2. Place node properties and edit actions in one mobile panel. Tap Server, edit its name, tap Done and reload. Check that the eighth node and its name persist.
   3. Check the editor and Lab View at 390 × 844, 844 × 390 and 768 × 1024. Verify the carpet and map controls by touch. Retain the desktop save and outage timeline checks.
+
+## Lab View · project identity
+
+- [x] Preserve the project mark across projections, files, routes and recorded IDs. Test same-name files from two projects.
+- [x] Let an external agent navigate a specific local tab using CLI acknowledgements and Echo for voice input.
+- [ ] Compare return errors and time with marks on and off in a user session. Keep the simpler display if marks do not help.

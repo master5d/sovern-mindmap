@@ -1,4 +1,4 @@
-import { outline } from './motif'
+import { ProjectMark } from './ProjectMark'
 import { PythonPanel } from './PythonPanel'
 import { initialLens, type Lens } from './python'
 import { ChevronRight, Folder, FileCode2 } from 'lucide-react'
@@ -26,7 +26,7 @@ export function DepthPanel({ branch, selected, open, up, update, retry, error }:
       <small>
         {tree.project.label} / {category(tree, path)}
       </small>
-      <h3>{basename(path)}</h3>
+      <h3><ProjectMark id={tree.project.id} size={28} />{basename(path)}</h3>
       <p>Demo · {path}</p>
       {branch.evidence?.path === path && (
         <div className="lab-evidence">
@@ -93,19 +93,7 @@ export function Breadcrumbs({ branch, selected, up }: Props) {
   return (
     <div className="lab-path" aria-label="Путь проекта">
       <button onClick={() => up('')}>
-        {tree.project.carpet && (
-          <svg width="16" height="16" viewBox="-10 -10 20 20" aria-hidden="true">
-            <polygon
-              points={outline(tree.project.id, 9)
-                .map((point) => point.join(','))
-                .join(' ')}
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.5"
-              strokeLinejoin="round"
-            />
-          </svg>
-        )}
+        <ProjectMark id={tree.project.id} size={18} />
         {tree.project.label}
       </button>
       {parts.map((name, i) => (

@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { initial, project, type Item } from '../lab/geometry'
 import { scene } from '../lab/scene'
 import { expand, indexTree } from './tree'
-import { outline } from './motif'
+import { outline, seal } from './motif'
 
 const flat = { ...initial, tilt: 0, yaw: 0 }
 function folders(label: string, carpet = true) {
@@ -60,7 +60,7 @@ describe('Carpet landmarks', () => {
       for (const [x, y] of [...box, ...petals]) expect(Math.hypot(x, y)).toBeLessThanOrEqual(size + 1e-6)
     }
   })
-  it('drregion only a monochrome contour when small, with identical picking before and after zoom', () => {
+  it('draws only a monochrome contour when small, with identical picking before and after zoom', () => {
     for (const [projectId, corners] of [
       ['Library', 4],
       ['horizon', 12],
@@ -110,5 +110,28 @@ describe('Carpet landmarks', () => {
     expect(view.hit(100, 0)).toEqual([b])
     view.render(ctx, flat, 800, 600, 1, '', '', -1, 1, [], false, undefined, undefined, new Set())
     expect(view.hitEdges(-60, 13)).toEqual([edge])
+  })
+})
+
+describe('project provenance', () => {
+  it('distinguishes same-name files without changing their path or hit target', () => {
+    const a = folders('Library', false)
+    const b = folders('Horizon', true)
+    expect(a.file.id).toEqual(b.file.id)
+    expect(seal(a.root.glyph!, 12)).not.toEqual(seal(b.root.glyph!, 12))
+    const zoom = { ...flat, scale: 1.5 }
+    const at = project(a.file, zoom)
+    for (const enabled of [true, false]) {
+      const { ctx } = canvas()
+      const graph = scene([a.file], [], true, enabled, a.root.glyph)
+      graph.render(ctx, zoom, 800, 600, 1, a.file.id, '', -1, 1)
+      expect(graph.hit(at.x, at.y)).toEqual([a.file])
+    }
+  })
+  it('keeps the same motif in different projections and at different scales', () => {
+    const iso = folders('Library', false)
+    const carpet = folders('Library', true)
+    const large = seal(iso.root.glyph!, 20)
+    expect(large.map(([x, y]) => [x / 2, y / 2])).toEqual(seal(carpet.root.glyph!, 10))
   })
 })

@@ -340,7 +340,7 @@ function Flow() {
           <button style={{float:'right'}} aria-label="Close" onClick={() => setPanel(null)}>×</button>
           {panel === 'history' ? <><b>Session activity</b>{agent.events.map((v,i) => <p key={i}>{v}</p>)}</> :
             <><b>Speak to your agent</b>
-              <p>Use voice input in the agent. This page does not listen.</p>
+              <p>Dictate to your agent with Echo. This page does not listen.</p>
               {!shared && <p>Ask your agent to open a local .canvas file with SOVRN_AGENT_BOARD and the dev server.</p>}
               <p>“Show the timeline.”</p><p>“Focus on the launch plan.”</p><p>“Mark the launch plan as done.”</p></>}
         </aside>}

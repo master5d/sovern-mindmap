@@ -40,6 +40,18 @@ with sync_playwright() as w:
         assert p.goto(url+"?view=lab").status==200
         p.locator('.lab-stage canvas[tabindex]').wait_for()
         p.get_by_title('Живой ковёр').click()
+        for project in ("Library", "Planner"):
+            p.get_by_label("Найти узел", exact=True).fill(project)
+            p.locator(".lab-stage aside button").filter(has_text=project).first.click()
+            p.locator("button.lab-reveal").click()
+            p.locator(".lab-stage aside button").filter(has_text="main.ts").first.click()
+            symbol = p.locator(".lab-stage aside h3 [data-project-mark]")
+            expect(symbol).to_have_attribute("data-project-mark", "project:" + project.lower())
+            p.get_by_title("Живой ковёр").click()
+            expect(symbol).to_have_attribute("data-project-mark", "project:" + project.lower())
+            expect(p.locator(".lab-stage aside h3")).to_have_text("main.ts")
+            p.get_by_title("Вся лаба", exact=True).click()
+        print('Two projects, same filename, both projections OK')
         click('Network Lens')
         click('Fabric')
         click('What If')

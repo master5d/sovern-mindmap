@@ -1,3 +1,5 @@
+import { ProjectMark, MarksEnabled } from '../depth/ProjectMark'
+import { connectLabControl, type LabCommand, type LabControlState } from '../shared/labControl'
 import { NetworkLens } from '../depth/NetworkLens'
 import { Carpet, PillarPanel, PillarTabs, NodeBasis, type Axis } from '../depth/Carpet'
 import { weave, anchors, carpetFit, changeTilt } from '../depth/weave'
@@ -126,7 +128,8 @@ function Atlas({ snapshot, onClose }: { snapshot: Snapshot; onClose: () => void 
       ),
     )
   }, [axis])
-  const graph = useMemo(() => scene(items, snapshot.edges), [items, snapshot])
+  const [showMarks, setShowMarks] = useState(true)
+  const graph = useMemo(() => scene(items, snapshot.edges, false, showMarks), [items, snapshot, showMarks])
   const [live, setLive] = useState(false)
   const activity = useLive(live, base)
   const [network, showNetwork] = useState(false)
@@ -206,8 +209,8 @@ function Atlas({ snapshot, onClose }: { snapshot: Snapshot; onClose: () => void 
   const detail = useMemo(() => {
     if (!branch) return null
     const view = expand(unfold ?? branch, unfold ? '' : id)
-    return scene(view.items, view.edges, true)
-  }, [branch, id, unfold])
+    return scene(view.items, view.edges, true, showMarks, branch.tree.project.id)
+  }, [branch, id, unfold, showMarks])
   const chart = detail ?? graph
   const tree = branch?.tree
   useEffect(() => {
@@ -435,6 +438,25 @@ function Atlas({ snapshot, onClose }: { snapshot: Snapshot; onClose: () => void 
   function changeLayout() {
     stop()
     clear()
+    // Keep the selected file on the same branch when changing projection.
+    if (branch || selected?.layer === 2) {
+      const nextItems = carpet ? base : carpetItems
+      const c = carpet ? initial : { ...initial, tilt: 0 }
+      const project = nextItems.find(n => n.id === (branch?.tree.project.id ?? id))
+      if (project) {
+        const previous = carpet ? savedMap.current : null
+        savedMap.current = null
+        stack.current = previous ? [...previous.stack, previous.frame] : []
+        if (branch) {
+          const next = { ...branch, anchor: project, tree: { ...branch.tree, project } }
+          setBranch(next)
+          setCamera(branchCamera(next, id, c))
+        } else setCamera({ ...c, center: project, scale: 3.3 })
+        setCarpet(!carpet)
+        canvas.current?.focus()
+        return
+      }
+    }
     if (!carpet) {
       savedMap.current = {
         frame: { camera, id, axis, branch, exploration, layer },
@@ -504,8 +526,11 @@ function Atlas({ snapshot, onClose }: { snapshot: Snapshot; onClose: () => void 
       setExploration(null)
     } else home()
   }
-  function focus(n: Item, zoom = true) {
-    if (branch) {
+  function focus(n: Item, zoom = true, keepFile = false) {
+    if (branch && keepFile) {
+      remember()
+      setBranch(null)
+    } else if (branch) {
       const root = stack.current.findIndex((f) => f.branch)
       stack.current = stack.current.slice(0, Math.max(0, root))
       setBranch(null)
@@ -780,15 +805,72 @@ function Atlas({ snapshot, onClose }: { snapshot: Snapshot; onClose: () => void 
   const results = query.trim()
     ? items.filter((n) => (n.label + ' ' + n.group).toLowerCase().includes(query.trim().toLowerCase()))
     : list
+  const owner = branch?.tree.project ?? (selected?.id.startsWith('project:') ? selected : undefined)
+  const peers = useMemo(() => {
+    const dependencies = new Set<string>(), consumers = new Set<string>()
+    if (owner) {
+      for (const { from, to, kind } of snapshot.edges) {
+        if (kind === 'mention' || from === to || !from.startsWith('project:') || !to.startsWith('project:')) continue
+        if (from === owner.id) dependencies.add(to)
+        if (to === owner.id) consumers.add(from)
+      }
+    }
+    return { dependencies: [...dependencies], consumers: [...consumers] }
+  }, [owner, snapshot])
+  const state: LabControlState = {
+    ...peers,
+    view: carpet ? 'carpet' : 'iso', marks: showMarks,
+    project: owner?.id ?? null, focus: branch ? null : id || null,
+    path: branch ? id || branch.dir : null,
+  }
+  async function applyCommand(command: LabCommand) {
+    if (command.type === 'marks') return setShowMarks(command.enabled)
+    if (timeline || network) {
+      if (command.type !== 'back') throw Error('Close the active lens first')
+      showNetwork(false)
+      showTimeline(false)
+      return
+    }
+    if (command.type === 'back') return back()
+    if (command.type === 'view') {
+      if ((command.view === 'carpet') !== carpet) changeLayout()
+      return
+    }
+    const key = command.type === 'focus' ? command.id : command.project
+    const target = items.find(n => n.id === key)
+    if (!target) throw Error('Unknown node')
+    if (command.type === 'focus') return focus(target, true, true)
+    if (command.type === 'follow') {
+      if (target.layer !== 2 || !(peers.dependencies.includes(key) || peers.consumers.includes(key)))
+        throw Error('No direct project link')
+      return focus(target, true, true)
+    }
+    if (!codeRoot(target)) throw Error('No project index')
+    const ticket = ++request.current
+    const tree = await fetchTree(target)
+    if (request.current !== ticket || !canvas.current) throw Error('Navigation changed')
+    const path = command.path ?? tree.root
+    const folder = tree.children.has(path)
+    if (!folder && !tree.files.has(path)) throw Error('Unknown path')
+    setAxis(null)
+    setLayer(-1)
+    enter({ tree, dir: folder ? path : dirname(path), anchor: target }, folder ? '' : path)
+  }
+  const controls = useRef({ state, applyCommand })
+  useLayoutEffect(() => { controls.current = { state, applyCommand } })
+  useEffect(() => connectLabControl(
+    () => controls.current.state, command => controls.current.applyCommand(command),
+  ), [])
+
   const rows = (nodes: Item[]) =>
     nodes.map((n) => (
       <button key={n.id} onClick={() => (branch && !query ? openPath(n.id) : pick(n))}>
-        {n.label}
+        <span><ProjectMark id={branch && !query ? branch.tree.project.id : n.id} size={17} />{n.label}</span>
         <small>{branch && !query ? category(branch.tree, n.id) : layers[n.layer]}</small>
       </button>
     ))
   return (
-    <>
+    <MarksEnabled.Provider value={showMarks}>
       <div
         inert={timeline || network}
         style={timeline || network ? { visibility: 'hidden' } : undefined}
@@ -1078,6 +1160,10 @@ function Atlas({ snapshot, onClose }: { snapshot: Snapshot; onClose: () => void 
             ) : info ? (
               <>
                 <h3>Данные карты</h3>
+                <button aria-pressed={showMarks} onClick={() => setShowMarks(v => !v)}>
+                  Знаки проектов · {showMarks ? 'вкл' : 'выкл'}
+                </button>
+                <p>Внешний контур и розетка обозначают проект. Имя и путь уточняют объект.</p>
                 {live && <LivePanel data={activity} items={items} visit={focus} />}
                 {layers.map((name, i) => (
                   <p key={name}>
@@ -1122,7 +1208,7 @@ function Atlas({ snapshot, onClose }: { snapshot: Snapshot; onClose: () => void 
                   <small>
                     {layers[selected.layer]} / {selected.group}
                   </small>
-                  <h3>{selected.label}</h3>
+                  <h3><ProjectMark id={selected.id} size={28} />{selected.label}</h3>
                   <p>{selected.source}</p>
                   {carpet && <NodeBasis id={id} choose={chooseAxis} />}
                   {live && <LivePanel data={activity} items={items} selected={selected} visit={focus} />}
@@ -1313,6 +1399,6 @@ function Atlas({ snapshot, onClose }: { snapshot: Snapshot; onClose: () => void 
           }}
         />
       )}
-    </>
+    </MarksEnabled.Provider>
   )
 }

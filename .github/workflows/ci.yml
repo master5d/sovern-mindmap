@@ -25,7 +25,7 @@ jobs:
           node-version: 26
           cache: npm
       - run: npm ci --no-audit --no-fund --fetch-timeout=45000
-      - run: node --test scripts/module-boundaries.test.mjs
+      - run: node --test scripts/module-boundaries.test.mjs scripts/lab.test.mjs scripts/echo.test.mjs
       - run: npm test -- --maxWorkers=4
       - run: npm run build:mcp
       - run: npm run build:tunnel

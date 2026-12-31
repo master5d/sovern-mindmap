@@ -1,4 +1,4 @@
-import { outline } from '../depth/motif'
+import { outline, seal } from '../depth/motif'
 import { drawGlyph } from './art'
 import { clamp, project, type Camera, type Item, type Link, type Point } from './geometry'
 
@@ -57,7 +57,7 @@ function projectArrow(
   }
 }
 
-export function scene(items: Item[], edges: Link[], depth = false) {
+export function scene(items: Item[], edges: Link[], depth = false, showMarks = true, owner?: string) {
   const byId = new Map(items.map((n) => [n.id, n]))
   const carpet = !depth && items[0]?.carpet
   const groups = carpet
@@ -98,10 +98,11 @@ export function scene(items: Item[], edges: Link[], depth = false) {
     g.translate(size / 2, size / 2)
     g.scale(dpr, dpr)
     const radius = size / 2 / dpr - 2
-    if (n.carpet && n.folderMark && n.layer === 2 && n.group !== 'python') {
+    const origin = showMarks ? (owner ?? n.folderMark ?? (!depth && n.id.startsWith('project:') ? n.id : undefined)) : undefined
+    if (origin && (depth || radius >= 12)) {
       // Keep the frame within the same sprite and hit radius. Far away, only
       // the owner's silhouette is readable. The path returns on approach.
-      const points = outline(n.folderMark, radius)
+      const points = outline(origin, radius)
       g.beginPath()
       for (const [x, y] of points) g.lineTo(x, y)
       g.closePath()
@@ -109,7 +110,13 @@ export function scene(items: Item[], edges: Link[], depth = false) {
       g.lineWidth = clamp(radius * 0.04, 1, 1.8)
       g.strokeStyle = ink[3]
       g.stroke()
-      if (radius >= 8) drawGlyph(g, n.glyph ?? n.id, n.layer, radius * 0.62, 2)
+      if (radius >= 12) {
+        g.beginPath()
+        for (const [x, y] of seal(origin, radius)) g.lineTo(x, y)
+        g.closePath()
+        g.stroke()
+      }
+      if (radius >= 8) drawGlyph(g, n.glyph ?? n.id, n.layer, radius * (radius >= 12 ? 0.39 : 0.62), 2)
     } else drawGlyph(g, n.glyph ?? n.id, n.layer, radius, 2)
     cache.set(n.id, img)
     return img

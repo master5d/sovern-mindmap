@@ -39,6 +39,23 @@ Replace `NODE_ID` with the ID from `read` or `search TEXT`. Commands also includ
 
 The adjacent `.view.json` file tracks the view and focus. The `.undo.json` file contains one previous board, with the same privacy requirements as the board. Only cooperating CLI and editor operations share this lock. Activity shows changes observed during this browser session. It can miss intermediate revisions.
 
+## Lab View and Echo
+
+With a local Lab View provider, open the Lab View tab and dictate to your agent using Echo. For a spoken prompt on Windows, the agent can run `npm run --silent voice:lab`. This calls the existing Echo Agent Bridge using `echo.exe --ask`. Echo must be running, with speech output enabled for audible prompts. Set `ECHO_EXE` to the local executable if it is not installed on PATH. The adapter returns a transcript as JSON. The agent interprets it as text and chooses one supported action at a time. Never run a transcript as shell code.
+
+The local development server accepts view commands only when a local provider is enabled. The hosted demo has no control endpoint. Start with `node scripts/lab.mjs state`. If more than one tab is open, append `--tab UUID` to every action. Use the exact project ID and an indexed relative path. Each action waits for the tab to acknowledge the new state. If it times out, inspect state before repeating.
+
+| Request | Arguments after `node scripts/lab.mjs` |
+|---|---|
+| Show the carpet or switch back | `view carpet` or `view iso` |
+| Inspect a node | `focus NODE_ID` |
+| Open the project or an indexed file | `open PROJECT_ID [PATH]` |
+| Visit a direct neighbour | `follow PROJECT_ID` |
+| Return to the previous selection | `back` |
+| Compare with and without project marks | `marks on` or `marks off` |
+
+The selected project exposes up to 24 directly linked IDs in each direction. Dependencies are providers, consumers are dependents. Mentions are excluded. Clarify an ambiguous destination. A motif is a recognition aid and can repeat. Check the label and path for identity.
+
 ## Run locally
 
 Use Node.js 26 and npm. Clone the repository and start the development server.

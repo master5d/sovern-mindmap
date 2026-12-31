@@ -1,3 +1,4 @@
+import { labControlPlugin } from './scripts/labControl';
 import { defineConfig, loadEnv } from 'vite';
 import type { Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
@@ -319,13 +320,14 @@ async function localLab(command: string, mode: string): Promise<Plugin[]> {
   const url = pathToFileURL(resolve(root, 'lab-provider.local.mjs'));
   const provider = (await import(url.href)).default;
   if (typeof provider !== 'function') throw new Error('Missing local Lab View provider');
-  return [provider(root)];
+  return [labControlPlugin(), provider(root)];
 }
 
 import { agentBoardPlugin } from './scripts/agentBoard';
 const agentPath = process.env.SOVRN_AGENT_BOARD;
 
 export default defineConfig(async ({ command, mode, isPreview }): Promise<import('vite').UserConfig> => ({
+  cacheDir: agentPath ? 'node_modules/.vite-agent' : 'node_modules/.vite',
   define: { 'import.meta.env.AGENT_BOARD': !!agentPath && !isPreview && command === 'serve' && mode !== 'demo' },
   plugins: [...(isPreview ? [] : await localLab(command, mode)), react(), tailwindcss(),
     ...(agentPath && !isPreview && command === 'serve' && mode !== 'demo'

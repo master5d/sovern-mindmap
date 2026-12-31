@@ -1,3 +1,4 @@
+import { ProjectMark } from './ProjectMark'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ArrowLeft, Crosshair, Rotate3d } from 'lucide-react'
 import { clamp, initial, project, type Item, type Link } from '../lab/geometry'
@@ -292,7 +293,7 @@ export function NetworkLens({
       <span>
         {l.label}
         <small>
-          {short(label(l.from))} → {l.to === l.from ? 'loopback' : short(label(l.to))}
+          <ProjectMark id={l.from} />{short(label(l.from))} → <ProjectMark id={l.to} />{l.to === l.from ? 'loopback' : short(label(l.to))}
         </small>
       </span>
     </button>

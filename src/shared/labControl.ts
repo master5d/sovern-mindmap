@@ -1,0 +1,67 @@
+/// <reference types="vite/client" />
+
+export type LabCommand =
+  | { type: 'view'; view: 'carpet' | 'iso' }
+  | { type: 'focus'; id: string }
+  | { type: 'open'; project: string; path?: string }
+  | { type: 'back' }
+  | { type: 'follow'; project: string }
+  | { type: 'marks'; enabled: boolean };
+
+export interface LabControlState {
+  view: 'carpet' | 'iso';
+  marks: boolean;
+  focus?: string | null;
+  project?: string | null;
+  path?: string | null;
+  dependencies?: string[];
+  consumers?: string[];
+}
+
+// A fresh identity per mounted tab, including tabs duplicated by the browser.
+// Keep callbacks stable (or read from refs) so a render cannot drop an ack.
+export function connectLabControl(
+  getState: () => LabControlState,
+  apply: (command: LabCommand) => void | Promise<void>,
+): () => void {
+  if (!import.meta.env.DEV || !import.meta.env.LOCAL_LAB_CONTROL) return () => {};
+  const tab = crypto.randomUUID();
+  let ack: { id: string; ok: boolean } | undefined;
+  let timer: ReturnType<typeof setTimeout>;
+  let closed = false;
+  let active: AbortController | undefined;
+
+  async function poll() {
+    active = new AbortController();
+    const timeout = setTimeout(() => active?.abort(), 3000);
+    try {
+      const response = await fetch('/api/lab-control', {
+        method: 'POST', cache: 'no-store', credentials: 'omit', redirect: 'error',
+        headers: { 'Content-Type': 'application/json', 'X-Lab-Client': 'tab' },
+        body: JSON.stringify({ tab, state: getState(), ack }), signal: active.signal,
+      });
+      if (closed || !response.ok) return;
+      const { id, command } = await response.json();
+      if (closed) return;
+      ack = undefined;
+      if (!command) return;
+      try {
+        await apply(command);
+        ack = { id, ok: true };
+      } catch {
+        ack = { id, ok: false };
+      }
+    } catch {
+      // The local dev server can restart. Retry the ack, never the action.
+    } finally {
+      clearTimeout(timeout);
+      if (!closed) timer = setTimeout(poll, ack ? 80 : 700);
+    }
+  }
+  timer = setTimeout(poll, 0);
+  return () => {
+    closed = true;
+    active?.abort();
+    clearTimeout(timer);
+  };
+}

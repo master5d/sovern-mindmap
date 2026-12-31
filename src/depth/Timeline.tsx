@@ -1,3 +1,5 @@
+import { ProjectMark, MarksEnabled } from './ProjectMark'
+import { useContext } from 'react'
 import { Carpet } from './Carpet'
 import { carpetFit, changeTilt } from './weave'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
@@ -116,7 +118,8 @@ export function Timeline({
     [current],
   )
   const nodes = sessions ? activeNodes : (frame?.items ?? empty)
-  const graph = useMemo(() => scene(nodes, frame?.edges ?? []), [nodes, frame])
+  const marks = useContext(MarksEnabled)
+  const graph = useMemo(() => scene(nodes, frame?.edges ?? [], false, marks), [nodes, frame, marks])
   const { w, h } = size
   const center = (points: Item[], c: Camera) =>
     pan(fit(points, c, Math.max(160, w - 340), Math.max(140, h - 270)), -Math.min(125, w * 0.24), -26)
@@ -388,7 +391,7 @@ export function Timeline({
                     </span>
                   ))}
                 </div>
-                {chosen && <strong>{chosen.label}</strong>}
+                {chosen && <strong><ProjectMark id={chosen.id} />{chosen.label}</strong>}
                 {frame.notes.map((note) => (
                   <p key={note}>{note}</p>
                 ))}
@@ -401,7 +404,7 @@ export function Timeline({
                       setView(center([from, to, load], camera))
                     }}
                   >
-                    <span>{load.label}</span>
+                    <span><ProjectMark id={load.id} />{load.label}</span>
                     <small>
                       {from.label} → {to.label}
                     </small>
@@ -409,12 +412,12 @@ export function Timeline({
                 ))}
                 {frame.added.map((n) => (
                   <button key={n.id} onClick={() => focus(n)}>
-                    <span>＋ {n.label}</span>
+                    <span>＋ <ProjectMark id={n.id} />{n.label}</span>
                   </button>
                 ))}
                 {frame.removed.map((n) => (
                   <button key={n.id} onClick={() => focus(n)}>
-                    <span>− {n.label}</span>
+                    <span>− <ProjectMark id={n.id} />{n.label}</span>
                   </button>
                 ))}
                 {!total && <p>Состав и размещение без сопоставимых изменений.</p>}
