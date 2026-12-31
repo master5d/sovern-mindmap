@@ -44,4 +44,10 @@ AI generation in the development server expects an optional local gateway at `ht
 
 After a web build, `python scripts/boards_browser.py` runs isolated editor checks with Python Playwright and Chromium installed. Pass `--channel msedge` to use Edge.
 
-See the [product scope](docs/PRD.md) and [backlog](BACKLOG.md). Bundled OpenDyslexic fonts include their [font license](src/assets/fonts/OFL.txt).
+See the [product scope](docs/PRD.md) and [backlog](BACKLOG.md).
+
+## License
+
+SOVERN MindMap is licensed under the [Apache License, Version 2.0](LICENSE).
+
+The bundled OpenDyslexic fonts retain their [SIL Open Font License](src/assets/fonts/OFL.txt). Other third-party components retain their respective licenses.
