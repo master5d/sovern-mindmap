@@ -30,11 +30,66 @@ describe('densestWindowNode', () => {
     expect(densestWindowNode([n('only', 50, 50)], canvas, 0.6)?.id).toBe('only')
   })
 
-  it('counts blocks whose centre lies in the window (canvas / zoom) centred on the candidate, edge included', () => {
-    // f — самый верхний, поэтому выигрывает только при ничьей 1:1:1. Центры a и b различаются по x на dx.
+  it('counts the visible fraction even beyond the centre, but excludes mere edge contact', () => {
+    // f — самый верхний, поэтому выигрывает только при ничьей. Центры a и b различаются по x на dx.
     const withGap = (dx: number) => densestWindowNode([n('a', 0, 0), n('b', dx, 0), n('f', 5000, -5000)], canvas, 0.6)?.id
-    expect(withGap(WINDOW.w / 2)).toBe('a') // ровно на краю окна — внутри: у a и b счёт 2
-    expect(withGap(WINDOW.w / 2 + 1)).toBe('f') // на 1 px дальше — снаружи: у всех счёт 1, выигрывает верхний
+    expect(withGap(WINDOW.w / 2)).toBe('a')
+    expect(withGap(WINDOW.w / 2 + 1)).toBe('a')
+    expect(withGap(WINDOW.w / 2 + 119)).toBe('a')
+    expect(withGap(WINDOW.w / 2 + 120)).toBe('f')
+  })
+
+  it('multiplies fractions on both axes and normalizes by each block’s own area', () => {
+    const square = { width: 100, height: 100 }
+    // Вход видит четверть большого блока. Другой кандидат видит треть маленького.
+    const nodes = [
+      n('entry', 0, 0, { ...square, isEntry: true }), n('large', 0, 0, { width: 200, height: 200 }),
+      n('best', 500, 0, square), n('small', 590, 0, { width: 30, height: 30 }),
+    ]
+    expect(densestWindowNode(nodes, square, 1)?.id).toBe('best')
+  })
+
+  it('resolves nearly equal fractional scores independently of input order', () => {
+    const square = { width: 100, height: 100 }
+    const nodes = [
+      n('entry', 500, 0, { ...square, isEntry: true }), n('right', 575, 0, square),
+      n('left', 0, 0, square), n('near', 75 - 1e-10, 0, square),
+    ]
+    for (const order of [nodes, [...nodes].reverse()]) {
+      expect(densestWindowNode(order, square, 1)?.id).toBe('entry')
+    }
+  })
+
+  it('matches direct rectangle intersections on seeded graphs with mixed dimensions', () => {
+    let seed = 0xc0ffee
+    const random = (limit: number) => {
+      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0
+      return Math.floor(seed / 2 ** 32 * limit)
+    }
+    for (let graph = 0; graph < 100; graph++) {
+      const size = { width: 50 + random(1200), height: 30 + random(800) }
+      const zoom = [0.6, 1, 1.5][random(3)]
+      const nodes = Array.from({ length: 5 + random(75) }, (_, i) =>
+        n(String(i), random(4000) - 2000, random(2500) - 1250, {
+          width: random(3) ? 1 + random(800) : undefined, height: random(3) ? 1 + random(500) : undefined,
+          isEntry: i === 2,
+        }))
+      const scores = nodes.map(a => {
+        const cx = a.x + (a.width ?? 240) / 2, cy = a.y + (a.height ?? 120) / 2
+        const dx = size.width / (2 * zoom), dy = size.height / (2 * zoom)
+        const score = nodes.reduce((sum, b) => {
+          const w = b.width ?? 240, h = b.height ?? 120
+          const x = Math.max(0, Math.min(cx + dx, b.x + w) - Math.max(cx - dx, b.x))
+          const y = Math.max(0, Math.min(cy + dy, b.y + h) - Math.max(cy - dy, b.y))
+          return sum + x * y / (w * h)
+        }, 0)
+        return { a, score }
+      })
+      const max = Math.max(...scores.map(s => s.score))
+      const tied = scores.filter(s => max - s.score <= 1e-9)
+      tied.sort(({ a }, { a: b }) => Number(b.isEntry) - Number(a.isEntry) || a.y - b.y || a.x - b.x)
+      expect(densestWindowNode(nodes, size, zoom), `graph ${graph}`).toBe(tied[0].a)
+    }
   })
 
   it('an outlier entry loses to the densest cluster', () => {
@@ -56,6 +111,7 @@ describe('densestWindowNode', () => {
   it('ties without the entry go to the top-most, then the left-most block', () => {
     expect(densestWindowNode([n('r', 5000, 0), n('l', 0, 200)], canvas, 0.6)?.id).toBe('r')
     expect(densestWindowNode([n('r', 5000, 100), n('l', 0, 100), n('x', 9000, 100)], canvas, 0.6)?.id).toBe('l')
+    expect(densestWindowNode([n('r', 5000, 0, { isEntry: false }), n('l', 0, 0)], canvas, 0.6)?.id).toBe('l')
   })
 
   it('an entry with a lower count than the best window does not win the tie-break', () => {

@@ -40,35 +40,112 @@ export function nodesBounds(nodes: ViewNode[]): Bounds | null {
 /** Размер узла для расчётов: измеренный, иначе по умолчанию. */
 const sizeOf = (n: ViewNode) => ({ w: n.width ?? NODE_W, h: n.height ?? NODE_H })
 
-/**
- * Якорь читаемого старта — блок, вокруг которого окно холста (размер canvas / zoom, центр — центр блока) покрывает
- * больше всего центров блоков. Ничья: входной блок, если он среди равных; иначе самый верхний, затем самый левый.
- * (Входной блок — часто одиночка на краю шаблона: его окно почти пустое.)
- */
+// При движении слева направо площадь растёт с постоянной скоростью между краями блоков.
+class AreaSum {
+  private x = 0
+  private area = 0
+  private rate = 0
+  private active = 0
+
+  at(x: number) {
+    return this.area + (x - this.x) * this.rate
+  }
+
+  change(x: number, delta: number) {
+    this.area = this.at(x)
+    this.x = x
+    this.active += delta > 0 ? 1 : -1
+    // Остаток округления не должен накапливаться на пустом промежутке между кластерами.
+    this.rate = this.active ? this.rate + delta : 0
+  }
+}
+
+/** Дерево по границам блоков на Y. В каждом отрезке храним отдельно равномерное покрытие
+ * на единицу высоты и суммарную площадь тех блоков, которые покрывают лишь часть отрезка. */
+class AreaStrip {
+  private readonly top: number
+  private readonly bottom: number
+  private readonly children: AreaStrip[] = []
+  private readonly uniform = new AreaSum()
+  private readonly partial = new AreaSum()
+
+  constructor(ys: number[], lo = 0, hi = ys.length - 1) {
+    this.top = ys[lo]
+    this.bottom = ys[hi]
+    if (hi - lo > 1) {
+      const mid = Math.floor((lo + hi) / 2)
+      this.children = [new AreaStrip(ys, lo, mid), new AreaStrip(ys, mid, hi)]
+    }
+  }
+
+  change(x: number, top: number, bottom: number, density: number) {
+    if (bottom <= this.top || top >= this.bottom) return
+    if (top <= this.top && bottom >= this.bottom) {
+      this.uniform.change(x, density)
+      return
+    }
+    const height = Math.min(bottom, this.bottom) - Math.max(top, this.top)
+    this.partial.change(x, density * height)
+    for (const child of this.children) child.change(x, top, bottom, density)
+  }
+
+  areaTo(x: number, top: number, bottom: number): number {
+    if (bottom <= this.top || top >= this.bottom) return 0
+    const height = Math.min(bottom, this.bottom) - Math.max(top, this.top)
+    let area = this.uniform.at(x) * height
+    if (top <= this.top && bottom >= this.bottom) return area + this.partial.at(x)
+    for (const child of this.children) area += child.areaTo(x, top, bottom)
+    return area
+  }
+}
+
+type SweepEvent = { x: number; top: number; bottom: number } & (
+  { density: number } | { candidate: number; sign: number }
+)
+
+/** Вклад блока — доля его площади в окне. Счёт окна равен разности накопленных площадей
+ * у правого и левого края. После сортировки каждое событие обходит только граничные пути
+ * дерева и их соседей, даже для совпадающих блоков. Итого O(n log n) времени и O(n) памяти. */
 export function densestWindowNode(nodes: ViewNode[], canvas: CanvasSize, zoom: number): ViewNode | null {
   if (nodes.length === 0) return null
   const halfW = canvas.width / zoom / 2
   const halfH = canvas.height / zoom / 2
-  const centres = nodes.map(n => {
+  const events: SweepEvent[] = []
+  const ys = new Set<number>()
+  nodes.forEach((n, candidate) => {
     const { w, h } = sizeOf(n)
-    return { cx: n.x + w / 2, cy: n.y + h / 2 }
-  })
-  let best: ViewNode | null = null
-  let bestCount = -1
-  nodes.forEach((n, i) => {
-    let count = 0
-    for (const c of centres) {
-      if (Math.abs(c.cx - centres[i].cx) <= halfW && Math.abs(c.cy - centres[i].cy) <= halfH) count++
+    if (w > 0 && h > 0) {
+      ys.add(n.y).add(n.y + h)
+      const density = 1 / (w * h)
+      events.push({ x: n.x, top: n.y, bottom: n.y + h, density })
+      events.push({ x: n.x + w, top: n.y, bottom: n.y + h, density: -density })
     }
-    const better = count > bestCount || (count === bestCount && best !== null && wins(n, best))
-    if (better) { best = n; bestCount = count }
+    const cx = n.x + w / 2, cy = n.y + h / 2
+    const top = cy - halfH, bottom = cy + halfH
+    events.push({ x: cx - halfW, top, bottom, candidate, sign: -1 })
+    events.push({ x: cx + halfW, top, bottom, candidate, sign: 1 })
+  })
+  const scores = new Float64Array(nodes.length)
+  if (ys.size > 1) {
+    const strip = new AreaStrip([...ys].sort((a, b) => a - b))
+    for (const event of events.sort((a, b) => a.x - b.x)) {
+      const { x, top, bottom } = event
+      if ('density' in event) strip.change(x, top, bottom, event.density)
+      else scores[event.candidate] += event.sign * strip.areaTo(x, top, bottom)
+    }
+  }
+  // Допуск отсчитываем от общего максимума, иначе цепочка почти равных сумм зависит от порядка.
+  const max = scores.reduce((a, b) => Math.max(a, b))
+  let best: ViewNode | null = null
+  nodes.forEach((n, i) => {
+    if (max - scores[i] <= 1e-9 && (!best || wins(n, best))) best = n
   })
   return best
 }
 
 /** Ничья по счёту: вход побеждает; иначе выше, затем левее. */
 function wins(cand: ViewNode, cur: ViewNode): boolean {
-  if (cand.isEntry !== cur.isEntry) return cand.isEntry === true
+  if (Boolean(cand.isEntry) !== Boolean(cur.isEntry)) return cand.isEntry === true
   return cand.y < cur.y || (cand.y === cur.y && cand.x < cur.x)
 }
 

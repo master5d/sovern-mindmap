@@ -59,6 +59,12 @@
 .tunnel-editor { grid-template-rows: minmax(0, 1fr); }
 /* Библиотека: без колонки палитры — холст и (при выборе блока) свойства только для чтения */
 .tunnel-editor--library { grid-template-columns: minmax(0, 1fr) auto; }
+/* React Flow измеряет узлы и выставляет им visibility сам. Статичный статус без анимации. */
+.tunnel-editor--library .react-flow[inert] { opacity: 0; pointer-events: none; }
+.tunnel-editor__loading {
+  position: absolute; inset: 0; display: grid; place-items: center;
+  background: var(--te-canvas); color: var(--te-text-2);
+}
 .tunnel-editor__right {
   width: 320px; min-height: 0; overflow-y: auto;
   background: var(--te-panel); border-left: 1px solid var(--te-divider);

@@ -68,6 +68,63 @@ const key = (target: Element | Document, init: KeyboardEventInit) =>
   act(() => { target.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...init })) })
 
 describe('TunnelEditor', () => {
+  async function mountLibrary(graph: GraphPayload) {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify(graph))))
+    const store = createTunnelStore({ graph: urls.graph }, { library: true })
+    const el = document.createElement('div')
+    document.body.appendChild(el)
+    const root = createRoot(el)
+    cleanups.push(() => { act(() => root.unmount()); el.remove() })
+    await act(async () => { root.render(<TunnelEditor store={store} />) })
+    expect(el.querySelector('.react-flow[inert]')).toBeTruthy()
+    await act(async () => { expect(await store.getState().load()).toBe(true) })
+    return el
+  }
+
+  it('reveals the actual React Flow transform only after the last library block is measured', async () => {
+    const observers = new Map<Element, (entries: { target: Element }[]) => void>()
+    vi.stubGlobal('ResizeObserver', class {
+      constructor(private report: (entries: { target: Element }[]) => void) {}
+      observe(target: Element) { observers.set(target, this.report) }
+      unobserve(target: Element) { observers.delete(target) }
+      disconnect() {}
+    })
+    const el = await mountLibrary(payload({
+      tunnel: {
+        ...doc0(), blocks: { ...doc0().blocks, far: { id: 'far', type: 'message' } },
+      },
+      layout: { 'message-1': [4000, 1500], far: [30000, 20000] },
+    }))
+
+    Object.defineProperties(el.querySelector('.tunnel-editor__canvas')!, {
+      clientWidth: { value: 1200 }, clientHeight: { value: 800 },
+    })
+    const flow = el.querySelector('.react-flow')!
+    const visibleTransforms: string[] = []
+    const observer = new MutationObserver(() => {
+      if (!flow.hasAttribute('inert')) {
+        visibleTransforms.push(flow.querySelector<HTMLElement>('.react-flow__viewport')!.style.transform)
+      }
+    })
+    observer.observe(flow, { attributes: true, attributeFilter: ['inert'] })
+    cleanups.push(() => observer.disconnect())
+    const measure = async (id: string) => {
+      const target = flow.querySelector(`.react-flow__node[data-id="${id}"]`)!
+      Object.defineProperties(target, { offsetWidth: { value: 240 }, offsetHeight: { value: 80 } })
+      await act(async () => { observers.get(target)!([{ target }]) })
+    }
+    await measure('far')
+    expect(flow.hasAttribute('inert')).toBe(true)
+    await measure('message-1')
+    expect(visibleTransforms).toEqual(['translate(-1872px,-524px) scale(0.6)'])
+  })
+
+  it('ends library loading as soon as an empty graph arrives', async () => {
+    const el = await mountLibrary(payload({ tunnel: { id: 'empty', blocks: {}, relations: [] }, layout: {} }))
+    expect(el.querySelector('.tunnel-editor__loading')).toBeNull()
+    expect(el.querySelector('.react-flow')?.hasAttribute('inert')).toBe(false)
+  })
+
   it('palette adds a block and marks dirty', async () => {
     const { store, el } = await setup()
     expect(store.getState().dirtyDoc).toBe(false)
@@ -415,6 +472,18 @@ describe('agent on the canvas', () => {
 })
 
 describe('theme', () => {
+  it('keeps the hidden library flow measurable and the loading status static', () => {
+    const css = readFileSync(join(process.cwd(), 'src/tunnel/tunnel.css'), 'utf-8')
+    const hidden = /\.tunnel-editor--library \.react-flow\[inert\]\s*\{([^}]*)\}/.exec(css)?.[1]
+    expect(hidden).toMatch(/opacity:\s*0;/)
+    expect(hidden).toMatch(/pointer-events:\s*none;/)
+    expect(hidden).not.toMatch(/display:\s*none/)
+    const loading = /\.tunnel-editor__loading\s*\{([^}]*)\}/.exec(css)?.[1]
+    expect(loading).toContain('var(--te-canvas)')
+    expect(loading).toContain('var(--te-text-2)')
+    expect(loading).not.toMatch(/animation|transition/)
+  })
+
   it('tunnel.css defines every --te-* color with the spec hex', () => {
     const css = readFileSync(join(process.cwd(), 'src/tunnel/tunnel.css'), 'utf-8')
     const spec: Record<string, string> = {

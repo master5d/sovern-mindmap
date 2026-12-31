@@ -36,6 +36,7 @@ const NEW_BLOCK_HALF: [number, number] = [NODE_W / 2, NODE_H / 2]
 // Первая подгонка: один-три блока не должны раздуваться на весь холст.
 const FIT_VIEW_OPTIONS = { maxZoom: 1, padding: 0.2 }
 const MIN_ZOOM = 0.1
+const LIBRARY_VIEW_TIMEOUT_MS = 2000
 const EDGE_COLOR = 'var(--te-edge)'
 const posOf = (p: [number, number]) => ({ x: p[0], y: p[1] })
 
@@ -228,20 +229,49 @@ function EditorInner({ store, rightPanel }: { store: TunnelStore; rightPanel?: R
   // читаема (масштаб ≥ 0.5), иначе старт в самом людном окне (вход выигрывает ничью). Один раз за жизнь холста.
   const nodesInitialized = useNodesInitialized()
   const libraryViewDone = useRef(false)
+  const [libraryViewReady, setLibraryViewReady] = useState(false)
+  const hasBlocks = derivedNodes.length > 0
+  // load() выставляет readonly у любого шаблона, в том числе пустого. До этого ещё ждём ответ.
+  const libraryLoading = library && !libraryViewReady && banner?.kind !== 'error' && (!readonly || hasBlocks)
   useEffect(() => {
-    if (!library || libraryViewDone.current || !nodesInitialized || nodes.length === 0) return
-    libraryViewDone.current = true
-    const view: ViewNode[] = nodes.map(n => ({
-      id: n.id, x: n.position.x, y: n.position.y,
-      width: n.measured?.width, height: n.measured?.height, isEntry: n.data.isEntry,
-    }))
+    if (!libraryLoading || !hasBlocks) return
+    // Отсчёт от появления графа. Повторные измерения не продлевают ожидание.
+    const timer = window.setTimeout(() => {
+      libraryViewDone.current = true
+      setLibraryViewReady(true)
+    }, LIBRARY_VIEW_TIMEOUT_MS)
+    return () => window.clearTimeout(timer)
+  }, [libraryLoading, hasBlocks])
+
+  useEffect(() => {
+    if (!libraryLoading || libraryViewDone.current || !nodesInitialized || !nodes.length) return
     const el = canvasRef.current
-    const v = el
-      ? initialLibraryViewport(view, { width: el.clientWidth, height: el.clientHeight })
-      : { mode: 'fit' as const }
-    if ('mode' in v) void fitView(LIBRARY_FIT)
-    else void setViewport(v)
-  }, [library, nodesInitialized, nodes, fitView, setViewport])
+    if (!el) return
+    const applyView = async () => {
+      if (libraryViewDone.current || !el.clientWidth || !el.clientHeight) return
+      libraryViewDone.current = true
+      try {
+        const view: ViewNode[] = nodes.map(n => ({
+          id: n.id, x: n.position.x, y: n.position.y,
+          width: n.measured?.width, height: n.measured?.height, isEntry: n.data.isEntry,
+        }))
+        const v = initialLibraryViewport(view, { width: el.clientWidth, height: el.clientHeight })
+        if ('mode' in v) await fitView(LIBRARY_FIT)
+        else await setViewport(v)
+      } catch (error) {
+        console.warn('Не удалось установить начальный вид библиотеки', error)
+      } finally {
+        setLibraryViewReady(true)
+      }
+    }
+    if (el.clientWidth && el.clientHeight) {
+      void applyView()
+      return
+    }
+    const observer = new ResizeObserver(() => { void applyView() })
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [libraryLoading, nodesInitialized, nodes, fitView, setViewport])
 
   const onNodesChange = useCallback((changes: NodeChange<BlockFlowNode>[]) => {
     // Удаление идёт через onDelete → store; узел, который store не убрал, остаётся.
@@ -441,6 +471,8 @@ function EditorInner({ store, rightPanel }: { store: TunnelStore; rightPanel?: R
         </div>}
         <div className="tunnel-editor__canvas" ref={canvasRef}>
           <ReactFlow<BlockFlowNode, FlowEdge>
+            inert={libraryLoading}
+            aria-hidden={libraryLoading || undefined}
             nodes={nodes}
             edges={edges}
             nodeTypes={NODE_TYPES}
@@ -462,6 +494,7 @@ function EditorInner({ store, rightPanel }: { store: TunnelStore; rightPanel?: R
             <Background variant={BackgroundVariant.Dots} gap={20} />
             <Controls position="bottom-left" showInteractive={false} />
           </ReactFlow>
+          {libraryLoading && <div className="tunnel-editor__loading" role="status">Подготовка холста…</div>}
         </div>
       </div>
       {/* `nokey` — штатный признак React Flow: клавиши с фокусом в панели (Delete/Backspace на кнопке) холст не видит.

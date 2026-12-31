@@ -465,6 +465,8 @@ describe('library mode', () => {
     expect(store.getState().reason).toBe('')
     expect(store.getState().banner?.kind).toBe('error')
     expect(el.querySelector('.tunnel-bar')?.textContent).toContain('шаблон не найден')
+    expect(el.querySelector('.tunnel-editor__loading')).toBeNull()
+    expect(el.querySelector('.react-flow')?.hasAttribute('inert')).toBe(false)
   })
 
   it('properties panel is read-only in library mode', async () => {
@@ -514,11 +516,27 @@ describe('library initial view', () => {
     Object.defineProperty(HTMLElement.prototype, 'clientHeight', { configurable: true, get: () => 800 })
   }
   afterEach(() => {
+    vi.useRealTimers()
+    vi.restoreAllMocks()
     if (!sizeStubbed) return
     sizeStubbed = false
     delete (HTMLElement.prototype as any).clientWidth
     delete (HTMLElement.prototype as any).clientHeight
   })
+
+  function expectLoading(el: HTMLElement, loading: boolean) {
+    const flow = el.querySelector('.react-flow')!
+    const status = el.querySelector('.tunnel-editor__loading')
+    expect(flow.hasAttribute('inert')).toBe(loading)
+    expect(flow.getAttribute('aria-hidden')).toBe(loading ? 'true' : null)
+    if (loading) {
+      expect(status?.getAttribute('role')).toBe('status')
+      expect(status?.textContent).toContain('Подготовка холста')
+      expect(status?.closest('[inert], [aria-hidden="true"]')).toBeNull()
+    } else {
+      expect(status).toBeNull()
+    }
+  }
 
   async function mountLib(layout: Record<string, [number, number]>, opts: { library: boolean; loadFirst?: boolean }) {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(
@@ -567,7 +585,8 @@ describe('library initial view', () => {
 
   it('waits until the nodes are measured, and applies the view once even when the graph loads after mount', async () => {
     stubCanvas(); nodesInitializedOverride = false
-    const { store } = await mountLib(HUGE, { library: true, loadFirst: false })
+    const { store, el } = await mountLib(HUGE, { library: true, loadFirst: false })
+    expectLoading(el, true)
     expect(fitViewSpy).not.toHaveBeenCalled()
     expect(setViewportSpy).not.toHaveBeenCalled()
     // «измерены» при ещё пустом графе: вид не ставится (нечего вписывать)
@@ -576,14 +595,62 @@ describe('library initial view', () => {
     expect(setViewportSpy).not.toHaveBeenCalled()
     await act(async () => { await store.getState().load() })
     expect(setViewportSpy).toHaveBeenCalledTimes(1)
+    expectLoading(el, false)
     await act(async () => { await store.getState().load() })
     expect(setViewportSpy).toHaveBeenCalledTimes(1)
     expect(fitViewSpy).not.toHaveBeenCalled()
   })
 
+  it.each([
+    ['setViewport', HUGE, setViewportSpy],
+    ['fitView', SMALL, fitViewSpy],
+  ] as const)('keeps nodes mounted and inert through measurement and pending %s', async (_, layout, apply) => {
+    stubCanvas(); nodesInitializedOverride = false
+    let finish!: (ok: boolean) => void
+    apply.mockImplementationOnce(() => new Promise<boolean>(resolve => { finish = resolve }))
+    const { el, store } = await mountLib(layout, { library: true })
+    expectLoading(el, true)
+    expect(el.querySelectorAll('.react-flow__node')).toHaveLength(3)
+    expect(apply).not.toHaveBeenCalled()
+    nodesInitializedOverride = true
+    await act(async () => { store.getState().setHighlight(['message-1']) })
+    expect(apply).toHaveBeenCalledTimes(1)
+    expectLoading(el, true)
+    await act(async () => { finish(true) })
+    expectLoading(el, false)
+    expect(apply).toHaveBeenCalledTimes(1)
+  })
+
+  it.each(['unmeasured', 'zero size', 'pending view'])('reveals the canvas after a bounded wait for %s', async reason => {
+    vi.useFakeTimers()
+    if (reason !== 'zero size') stubCanvas()
+    nodesInitializedOverride = reason !== 'unmeasured'
+    if (reason === 'pending view') setViewportSpy.mockReturnValueOnce(new Promise(() => {}))
+    const { el, store } = await mountLib(HUGE, { library: true })
+    expectLoading(el, true)
+    await act(async () => { vi.advanceTimersByTime(2000) })
+    expectLoading(el, false)
+    nodesInitializedOverride = true
+    if (reason === 'zero size') stubCanvas()
+    await act(async () => { store.getState().setHighlight(['message-1']) })
+    expect(setViewportSpy).toHaveBeenCalledTimes(reason === 'pending view' ? 1 : 0)
+    expect(fitViewSpy).not.toHaveBeenCalled()
+  })
+
+  it('reveals the canvas if positioning fails', async () => {
+    stubCanvas(); nodesInitializedOverride = true
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const error = new Error('viewport unavailable')
+    setViewportSpy.mockRejectedValueOnce(error)
+    const { el } = await mountLib(HUGE, { library: true })
+    expect(warn).toHaveBeenCalledWith(expect.any(String), error)
+    expectLoading(el, false)
+  })
+
   it('the normal editor keeps its own fit and min zoom: no library view logic, even for a huge spread', async () => {
     stubCanvas(); nodesInitializedOverride = true; flowProps = null
-    await mountLib(HUGE, { library: false })
+    const { el } = await mountLib(HUGE, { library: false })
+    expectLoading(el, false)
     expect(fitViewSpy).not.toHaveBeenCalled()
     expect(setViewportSpy).not.toHaveBeenCalled()
     expect(flowProps.fitView).toBe(true)
