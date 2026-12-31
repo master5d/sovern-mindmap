@@ -1,0 +1,396 @@
+{
+  "note": "снято с работающего сервера sovern-canvas на SDK v1 (stdio, эра 2025); uuid заменены на <uuid>",
+  "initialize": {
+    "protocolVersion": "2025-06-18",
+    "capabilities": {
+      "tools": {}
+    },
+    "serverInfo": {
+      "name": "sovern-mindmap-server",
+      "version": "1.0.0"
+    }
+  },
+  "tools": [
+    {
+      "name": "read_graph",
+      "description": "Get the full SOVERN mindmap in JSON Canvas format",
+      "inputSchema": {
+        "type": "object",
+        "properties": {}
+      }
+    },
+    {
+      "name": "read_branch",
+      "description": "Get a specific subtree of the graph",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "node_id": {
+            "type": "string",
+            "description": "Root node ID of the branch"
+          }
+        },
+        "required": [
+          "node_id"
+        ]
+      }
+    },
+    {
+      "name": "create_node",
+      "description": "Add a new node to the mindmap",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "parent_id": {
+            "type": "string",
+            "description": "Parent node ID (optional)"
+          },
+          "label": {
+            "type": "string",
+            "description": "Title of the node"
+          },
+          "layer": {
+            "type": "string",
+            "enum": [
+              "human",
+              "boss",
+              "skills",
+              "coding",
+              "gateway",
+              "memory",
+              "tools",
+              "observability",
+              "hosting",
+              "projects",
+              "lms",
+              "blog",
+              "hub",
+              "mentor",
+              "workers",
+              "course",
+              "infra"
+            ],
+            "description": "SOVERN layer — exactly one of the enum values (English), even if the user writes in another language"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "idle",
+              "pending",
+              "active",
+              "done",
+              "blocked"
+            ],
+            "description": "Initial status (default idle)"
+          },
+          "budget": {
+            "type": "number",
+            "description": "Optional budget value"
+          }
+        },
+        "required": [
+          "label",
+          "layer"
+        ]
+      }
+    },
+    {
+      "name": "update_node",
+      "description": "Update metadata of an existing node",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "node_id": {
+            "type": "string"
+          },
+          "patch": {
+            "type": "object",
+            "properties": {
+              "label": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "idle",
+                  "pending",
+                  "active",
+                  "done",
+                  "blocked"
+                ]
+              },
+              "budget": {
+                "type": "number"
+              },
+              "agent": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "required": [
+          "node_id",
+          "patch"
+        ]
+      }
+    },
+    {
+      "name": "calculate_budget_rollup",
+      "description": "Calculate total budget for a specific branch",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "node_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "node_id"
+        ]
+      }
+    },
+    {
+      "name": "create_artifact_node",
+      "description": "Creates an interactive UI Artifact node containing React code",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "Raw React component code (must define an 'App' component)"
+          },
+          "name": {
+            "type": "string",
+            "description": "Optional human-readable name for the artifact"
+          },
+          "variant_group": {
+            "type": "string",
+            "description": "Optional group id to cluster A/B variants"
+          },
+          "project_dir": {
+            "type": "string",
+            "description": "Optional target project directory for export"
+          }
+        },
+        "required": [
+          "code"
+        ]
+      }
+    },
+    {
+      "name": "read_artifact_decisions",
+      "description": "Read human approve/reject decisions recorded for canvas artifacts",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "variant_group": {
+            "type": "string",
+            "description": "Optional filter to a specific variant group"
+          }
+        }
+      }
+    },
+    {
+      "name": "vibe_check_artifact",
+      "description": "Vibe-check a canvas artifact: embed its screenshot and compare it with a moodboard center. Returns inside|edge|outside with the distance and the cluster radius_p90, and shows it as a badge next to Approve/Reject. An instrument, not a judge: it never records a decision.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "artifact_id": {
+            "type": "string",
+            "description": "Artifact id (the artifactId of the canvas node)"
+          },
+          "file": {
+            "type": "string",
+            "description": "Absolute path of a .png/.jpg/.webp screenshot of the artifact, under the configured workspace"
+          },
+          "ref": {
+            "type": "string",
+            "description": "Moodboard center: c<id> from clusters.json, or sel-<id> from a selection centroid"
+          }
+        },
+        "required": [
+          "artifact_id",
+          "file",
+          "ref"
+        ]
+      }
+    }
+  ],
+  "calls": [
+    {
+      "name": "read_graph",
+      "args": {},
+      "response": {
+        "content": [
+          {
+            "type": "text",
+            "text": "{\n  \"nodes\": [],\n  \"edges\": []\n}"
+          }
+        ]
+      }
+    },
+    {
+      "name": "create_node",
+      "args": {
+        "label": "Golden root",
+        "layer": "human",
+        "budget": 5
+      },
+      "response": {
+        "content": [
+          {
+            "type": "text",
+            "text": "Node created with ID: <uuid>"
+          }
+        ]
+      }
+    },
+    {
+      "name": "read_branch",
+      "args": {
+        "node_id": "<uuid>"
+      },
+      "response": {
+        "content": [
+          {
+            "type": "text",
+            "text": "{\n  \"nodes\": [\n    {\n      \"id\": \"<uuid>\",\n      \"type\": \"text\",\n      \"x\": 0,\n      \"y\": 0,\n      \"width\": 200,\n      \"height\": 80,\n      \"text\": \"Golden root\",\n      \"metadata\": {\n        \"sovern:layer\": \"human\",\n        \"sovern:status\": \"idle\",\n        \"sovern:created\": \"<ts>\",\n        \"sovern:budget\": 5\n      }\n    }\n  ],\n  \"edges\": []\n}"
+          }
+        ]
+      }
+    },
+    {
+      "name": "update_node",
+      "args": {
+        "node_id": "<uuid>",
+        "patch": {
+          "status": "active"
+        }
+      },
+      "response": {
+        "content": [
+          {
+            "type": "text",
+            "text": "Node <uuid> updated successfully."
+          }
+        ]
+      }
+    },
+    {
+      "name": "calculate_budget_rollup",
+      "args": {
+        "node_id": "<uuid>"
+      },
+      "response": {
+        "content": [
+          {
+            "type": "text",
+            "text": "Total rollup budget for <uuid>: $5"
+          }
+        ]
+      }
+    },
+    {
+      "name": "read_branch",
+      "args": {
+        "node_id": "no-such-node"
+      },
+      "response": {
+        "content": [
+          {
+            "type": "text",
+            "text": "Node not found: no-such-node"
+          }
+        ],
+        "isError": true
+      }
+    },
+    {
+      "name": "create_node",
+      "args": {
+        "label": "Bad layer",
+        "layer": "not-a-layer"
+      },
+      "response": {
+        "content": [
+          {
+            "type": "text",
+            "text": "Unknown layer \"not-a-layer\". Use exactly one of: human, boss, skills, coding, gateway, memory, tools, observability, hosting, projects, lms, blog, hub, mentor, workers, course, infra"
+          }
+        ],
+        "isError": true
+      }
+    },
+    {
+      "name": "create_node",
+      "args": {},
+      "response": {
+        "content": [
+          {
+            "type": "text",
+            "text": "Unknown layer \"undefined\". Use exactly one of: human, boss, skills, coding, gateway, memory, tools, observability, hosting, projects, lms, blog, hub, mentor, workers, course, infra"
+          }
+        ],
+        "isError": true
+      }
+    },
+    {
+      "name": "no_such_tool",
+      "args": {},
+      "response": {
+        "content": [
+          {
+            "type": "text",
+            "text": "Tool not found: no_such_tool"
+          }
+        ],
+        "isError": true
+      }
+    },
+    {
+      "name": "create_artifact_node",
+      "args": {
+        "code": "const App = () => null;",
+        "name": "golden"
+      },
+      "response": {
+        "content": [
+          {
+            "type": "text",
+            "text": "Artifact <uuid> queued to canvas inbox"
+          }
+        ]
+      }
+    },
+    {
+      "name": "read_artifact_decisions",
+      "args": {},
+      "response": {
+        "content": [
+          {
+            "type": "text",
+            "text": "[]"
+          }
+        ]
+      }
+    },
+    {
+      "name": "vibe_check_artifact",
+      "args": {
+        "artifact_id": "x",
+        "file": "C:/nope.png",
+        "ref": "c1"
+      },
+      "response": {
+        "content": [
+          {
+            "type": "text",
+            "text": "file must resolve under the configured workspace"
+          }
+        ],
+        "isError": true
+      }
+    }
+  ]
+}

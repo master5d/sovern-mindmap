@@ -1,0 +1,97 @@
+.lab .twin-replay {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin: 8px 0;
+}
+.twin-replay select {
+  min-width: 0;
+  width: 100%;
+  font-size: 12px;
+  color: #1f3248;
+  background: white;
+  border: 1px solid #bac7d8;
+  border-radius: 6px;
+  padding: 6px;
+}
+.lab .network .twin-replay button {
+  width: auto;
+  white-space: nowrap;
+  background: #245582;
+  color: white;
+  padding: 6px 8px;
+}
+.lab .network .twin-replay button:disabled {
+  opacity: 0.5;
+}
+.loss-move {
+  color: #167a89;
+}
+.lab .loss-timeline .loss-mobile {
+  display: none;
+}
+@media (max-width: 640px) {
+  .lab .loss-timeline .loss-mobile {
+    display: block;
+  }
+}
+.loss-map {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  color: #c83848;
+}
+.loss-count {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 10px 0;
+  color: #677588;
+}
+.lab .timeline .loss-count strong {
+  font-size: 21px;
+  color: inherit;
+}
+.loss-count[data-state='known'] {
+  color: #b3273e;
+}
+.loss-panel summary {
+  cursor: pointer;
+  font-weight: 600;
+  margin: 12px 0;
+}
+.loss-panel p {
+  line-height: 1.4;
+  margin: 6px 0;
+}
+.lab .loss-panel button[data-revision] {
+  display: flex;
+  justify-content: space-between;
+  gap: 4px;
+  width: 100%;
+}
+.lab .loss-panel button[aria-pressed='true'] {
+  background: #245582;
+  color: white;
+}
+.loss-marks {
+  position: relative;
+  margin: 0 8px;
+  height: 24px;
+}
+.lab .loss-marks button {
+  position: absolute;
+  bottom: 0;
+  transform: translateX(-50%);
+  padding: 0;
+  min-height: 0;
+  width: 8px;
+  border: 0;
+  border-radius: 3px 3px 0 0;
+  background: #bd4053;
+}
+.lab .loss-marks button:hover,
+.lab .loss-marks button[aria-pressed='true'] {
+  background: #245582;
+  z-index: 1;
+}

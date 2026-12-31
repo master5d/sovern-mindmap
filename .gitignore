@@ -1,0 +1,17 @@
+node_modules/
+dist/
+dist-mcp/
+dist-tunnel/
+.sovern/
+.env*
+*.local
+*.log
+*.canvas
+*.jsonl
+.vscode/
+.idea/
+.DS_Store
+__pycache__/
+src-tauri/target/
+src-tauri/gen/
+*.tsbuildinfo

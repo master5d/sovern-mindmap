@@ -1,0 +1,20 @@
+{
+  "compilerOptions": {
+    "composite": true,
+    "skipLibCheck": true,
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "allowSyntheticDefaultImports": true,
+    "target": "ES2022"
+  },
+  "include": [
+    "vite.config.ts",
+    "src/mcp/**/*.ts",
+    "src/shared/*.ts",
+    "src/types/**/*.ts",
+    "src/ai/gatewayProxy.ts"
+  ],
+  "exclude": [
+    "src/**/*.test.ts"
+  ]
+}

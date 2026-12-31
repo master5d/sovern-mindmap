@@ -1,0 +1,158 @@
+"""Production UI checks. All URLs are fulfilled locally, in a disposable profile."""
+import argparse
+import json
+from pathlib import Path
+from urllib.parse import urlsplit
+
+from playwright.sync_api import expect, sync_playwright
+
+DIST = Path(__file__).resolve().parents[1] / "dist"
+ORIGIN = "http://localhost:1420/"
+SEED = """
+if (!localStorage.getItem('sovern-boards')) {
+  localStorage.setItem('sovern-boards', JSON.stringify({activeBoardId:'a',
+    boards:['a','b'].map(id=>({id,name:'Board '+id,kind:'user'}))}))
+  localStorage.setItem('sovern-workspace:a',JSON.stringify({nodes:[],edges:[]}))
+}
+"""
+
+
+def serve(route):
+    url = urlsplit(route.request.url)
+    file = (DIST / (url.path.strip("/") or "index.html")).resolve()
+    if url.hostname == "localhost" and file.is_relative_to(DIST) and file.is_file():
+        route.fulfill(path=file)
+    else:
+        route.fulfill(status=404, body="")
+
+
+def check(browser):
+    page = browser.new_page(viewport={"width": 1366, "height": 768}, service_workers="block")
+    errors = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.set_default_timeout(9000)
+    page.route("**/*", serve)
+    page.add_init_script(SEED)
+    page.goto(ORIGIN)
+    a, b = [page.get_by_role("tab", name="Board " + key) for key in "ab"]
+    shape = page.locator('button[aria-label="server"]')
+    done = page.get_by_role("button", name="Done", exact=True)
+    nodes = page.locator(".react-flow__node")
+    expect(a).to_be_visible()
+    shape.click()
+    done.click()
+    expect(done).to_have_count(0)
+    assert page.evaluate("localStorage.getItem('sovern-workspace')") is None
+    page.reload()
+    expect(nodes).to_have_count(1)
+    print("Done + reload OK")
+
+    page.evaluate("""()=>{
+      const write=Storage.prototype.setItem
+      window.failKey='sovern-workspace:a'
+      Storage.prototype.setItem=function(k,v){
+        if(k===window.failKey) throw new DOMException('quota','QuotaExceededError')
+        return write.call(this,k,v)
+      }
+    }""")
+    shape.click()
+    alert = page.get_by_role("alert")
+    expect(alert).to_contain_text("not saved")
+    expect(page.get_by_text("Saved ✓", exact=True)).to_have_count(0)
+    with page.expect_download() as download:
+        page.get_by_text("Save copy", exact=True).click()
+    assert len(json.loads(download.value.path().read_text(encoding="utf-8"))["nodes"]) == 2
+    done.click()
+    b.click()
+    expect(a).to_have_attribute("aria-selected", "true")
+    page.evaluate("window.failKey=null")
+    page.get_by_text("Retry", exact=True).click()
+    expect(alert).to_have_count(0)
+    expect(page.get_by_text('Saved ✓', exact=True)).to_be_visible()
+    done.click()
+    page.reload()
+    expect(nodes).to_have_count(2)
+    print("Quota + backup + retry OK")
+
+    page.evaluate("""()=>{
+      const real=window.fetch
+      window.fetch=(url,...args)=>String(url).includes('chat/completions')
+        ? new Promise(resolve=>{window.reply=()=>resolve(new Response(JSON.stringify({
+          choices:[{message:{content:JSON.stringify({nodes:[{id:'x',type:'text',x:0,y:0,
+            width:150,height:60,text:'GeneratedOnA',metadata:{'mm:shape':'terminal'}}],edges:[]})}}]
+        })))}) : real(url,...args)
+    }""")
+    prompt = page.locator('input[placeholder^="Describe"]')
+    prompt.fill("test")
+    prompt.press("Enter")
+    page.wait_for_function("!!window.reply")
+    a.press("ArrowRight")
+    expect(b).to_be_focused()
+    b.press("Enter")
+    expect(b).to_have_attribute("aria-selected", "true")
+    page.evaluate("()=>window.reply()")
+    expect(page.get_by_text("No diagram was added.", exact=False)).to_be_visible()
+    expect(nodes).to_have_count(0)
+    expect(prompt).to_have_value("test")
+    a.press("Space")
+    expect(nodes).to_have_count(2)
+    print("Keyboard + delayed generation OK")
+
+    page.add_init_script("""const original=window.fetch
+      window.fetch=(url,...args)=>url==='/api/boards'
+        ?new Promise(resolve=>{window.release=()=>resolve(new Response('[]'))})
+        :original(url,...args)""")
+    page.reload(wait_until="domcontentloaded")
+    page.wait_for_function("!!window.release")
+    expect(a).to_be_visible(timeout=2000)
+    expect(nodes).to_have_count(2)
+    page.evaluate("()=>window.release()")
+    page.evaluate('''localStorage.setItem('sovern-workspace',JSON.stringify({
+        nodes:[{id:'legacy',type:'text',x:0,y:0,width:130,height:70,text:'Recovery'}],edges:[]}))''')
+    page.get_by_title("Open legacy workspace as a new board").click()
+    expect(page.get_by_role("tab", name="Recovered workspace")).to_have_attribute("aria-selected", "true")
+    expect(nodes).to_have_count(1)
+    expect(page.get_by_text("Saved ✓", exact=True)).to_be_visible()
+    a.click()
+    expect(nodes).to_have_count(2)
+    print("Legacy recovery into separate board OK")
+    assert not errors, errors
+    print("Local startup before API response OK")
+    page.close()
+
+
+def measure(browser, repeat):
+    """Navigation to two animation frames after graph mount. Advisory, no network."""
+    for count in (100, 500):
+        samples = []
+        for _ in range(repeat):
+            page = browser.new_page(viewport={"width": 1366, "height": 768}, service_workers="block")
+            page.set_default_timeout(15000)
+            page.route("**/*", serve)
+            page.add_init_script(SEED + """
+            const nodes=Array.from({length:COUNT},(_,i)=>({
+              id:String(i),type:'text',text:'N'+i,x:i%20*200,y:Math.floor(i/20)*120,width:150,height:65}))
+            const edges=nodes.slice(1).map((n,i)=>({
+              id:'e'+i,fromNode:String(Math.floor(i/2)),toNode:n.id}))
+            localStorage.setItem('sovern-workspace:a',JSON.stringify({nodes,edges}))
+            """.replace('COUNT', str(count)))
+            page.goto(ORIGIN, wait_until="domcontentloaded")
+            page.wait_for_function("""n=>document.querySelectorAll('.react-flow__node').length===n
+                && document.querySelectorAll('.react-flow__edge').length===n-1""", arg=count)
+            elapsed = page.evaluate("""()=>new Promise(resolve=>requestAnimationFrame(
+              ()=>requestAnimationFrame(()=>resolve(Math.round(performance.now())))))""")
+            samples.append(elapsed)
+            page.close()
+        print(json.dumps(dict(nodes=count, edges=count-1, mount_ms=samples)))
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--channel", default=None)
+    parser.add_argument("--measure", type=int, default=0, help="Repeat advisory graph mount measurements")
+    args = parser.parse_args()
+    with sync_playwright() as playwright:
+        with playwright.chromium.launch(channel=args.channel) as browser:
+            check(browser)
+            if args.measure > 0:
+                measure(browser, args.measure)

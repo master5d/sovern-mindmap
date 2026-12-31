@@ -1,0 +1,473 @@
+.lab,
+.lab-stage,
+.lab canvas {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.lab {
+  background: white;
+  color: #232936;
+  font:
+    13px/1.45 system-ui,
+    sans-serif;
+  overflow: hidden;
+  color-scheme: light;
+}
+.lab canvas {
+  outline: none;
+  touch-action: none;
+}
+.lab :where(header, nav, footer, aside, .lab-loading) {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding: 4px;
+  border: 1px solid #dde0e6;
+  border-radius: 10px;
+  background: #fffffff7;
+  box-shadow: 0 3px 12px #22334408;
+}
+.lab :is(header, nav) {
+  top: 18px;
+}
+.lab header {
+  left: 18px;
+}
+.lab nav {
+  right: 18px;
+}
+.lab footer,
+.lab-loading {
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: 18px;
+}
+.lab .lab-loading {
+  bottom: 50%;
+  padding: 12px;
+}
+.lab :is(button, strong, label) {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 30px;
+  padding: 0 9px;
+  border-radius: 6px;
+  white-space: nowrap;
+}
+.lab button {
+  font-size: 12px;
+  cursor: pointer;
+  color: #464f60;
+}
+.lab button:hover {
+  background: #edf0f5;
+}
+.lab button[aria-pressed='true'] {
+  background: #242936;
+  color: white;
+}
+.lab strong {
+  font-weight: 600;
+  letter-spacing: -0.3px;
+}
+.lab b,
+.lab small {
+  font:
+    11px/1.5 Consolas,
+    monospace;
+  color: #656f81;
+}
+.lab b {
+  color: #af3135;
+}
+.lab label {
+  background: #f5f6f8;
+  color: #737987;
+}
+.lab input {
+  width: 114px;
+  font-size: 12px;
+  color: #222;
+  outline: none;
+}
+.lab label:focus-within {
+  box-shadow: 0 0 0 1px #8592ae;
+}
+.lab aside {
+  right: 18px;
+  top: 72px;
+  width: 247px;
+  max-height: calc(100% - 148px);
+  overflow: auto;
+  padding: 16px;
+  display: block;
+  overflow-wrap: anywhere;
+}
+.lab aside button {
+  width: 100%;
+  justify-content: space-between;
+  text-align: left;
+  white-space: normal;
+  flex-wrap: wrap;
+  padding: 6px 4px;
+  border-top: 1px solid #edeff3;
+}
+.lab aside .lab-x {
+  float: right;
+  width: auto;
+  border: 0;
+  padding: 4px;
+}
+.lab h3 {
+  font-size: 16px;
+  margin: 3px 24px 10px 0;
+  font-weight: 600;
+}
+.lab h4 {
+  margin: 16px 0 8px;
+  font-weight: 600;
+}
+.lab p {
+  margin: 8px 0 14px;
+  color: #555e71;
+  font-size: 12px;
+}
+.lab aside > small:last-child {
+  display: block;
+  margin-top: 14px;
+}
+@media (max-width: 850px) {
+  .lab header {
+    left: 8px;
+  }
+  .lab nav {
+    right: 8px;
+  }
+  .lab :is(button, strong, label) {
+    padding: 0 6px;
+  }
+  .lab input {
+    width: 86px;
+  }
+}
+@media (min-width: 541px) and (max-width: 720px) {
+  .lab header strong,
+  .lab header button:last-child svg {
+    display: none;
+  }
+  .lab header,
+  .lab nav {
+    top: 9px;
+  }
+  .lab footer {
+    bottom: 9px;
+  }
+  .lab input {
+    width: 68px;
+  }
+  .lab :is(button, strong, label) {
+    padding: 0 4px;
+  }
+}
+@media (max-width: 540px) {
+  .lab nav {
+    top: 66px;
+    left: 18px;
+    right: auto;
+  }
+  .lab aside {
+    top: 114px;
+    max-height: calc(100% - 190px);
+  }
+  .lab input {
+    width: 76px;
+  }
+  .lab :is(button, strong, label) {
+    padding: 0 6px;
+  }
+}
+.lab .lab-path {
+  display: flex;
+  align-items: center;
+  position: absolute;
+  top: 72px;
+  left: 18px;
+  max-width: calc(100% - 305px);
+  overflow: auto;
+  border: 1px solid #dde0e6;
+  border-radius: 9px;
+  padding: 3px 6px;
+  background: #fffffff5;
+}
+.lab-path small {
+  white-space: nowrap;
+  color: #b4213f;
+  padding: 0 6px;
+}
+.lab aside .lab-reveal {
+  background: #263553;
+  color: white;
+  padding: 9px 12px;
+  margin: 10px 0;
+}
+.lab aside .lab-reveal:hover {
+  background: #344c79;
+}
+.lab aside button span {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+}
+.lab aside button small {
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+@media (max-width: 540px) {
+  .lab .lab-path {
+    top: 110px;
+    left: 8px;
+    max-width: calc(100% - 16px);
+  }
+  .lab-path + aside {
+    top: 154px;
+    max-height: calc(100% - 224px);
+  }
+}
+.lab .py-filters {
+  display: grid;
+  gap: 3px;
+  margin-top: 10px;
+}
+.lab .py-filters button {
+  padding: 6px 8px;
+  background: #f3f5f9;
+  border: 0;
+}
+.lab .py-filters button[aria-pressed='true'] {
+  background: #283451;
+  color: white;
+}
+.lab .py-filters b {
+  color: inherit;
+  font-size: 12px;
+}
+.lab .py-pages {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.lab .py-pages button {
+  width: auto;
+  border: 1px solid #e3e6eb;
+}
+.lab .py-pages button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.lab .py-route {
+  padding-bottom: 7px;
+}
+.lab .py-route button {
+  justify-content: start;
+  color: #233e77;
+  font-weight: 600;
+}
+.lab .py-route small,
+.lab .py-status small {
+  display: block;
+  overflow-wrap: anywhere;
+  line-height: 1.45;
+}
+.lab .py-route summary {
+  cursor: pointer;
+  color: #6b4760;
+  font-size: 12px;
+}
+.lab .py-route details[open] small {
+  margin-top: 4px;
+}
+.lab .py-status {
+  margin-top: 15px;
+  display: grid;
+  gap: 5px;
+}
+.lab .py-status button,
+.lab .py-reset {
+  justify-content: center;
+}
+.lab .lab-minimal > :is(header, nav, aside, footer, .lab-path) {
+  display: none;
+}
+.lab .lab-restore {
+  position: absolute;
+  right: 14px;
+  bottom: 14px;
+  border: 1px solid #dde0e6;
+  background: #fff;
+  opacity: 0.28;
+}
+.lab .lab-restore:hover,
+.lab .lab-restore:focus-visible {
+  opacity: 1;
+}
+.lab .route-tabs {
+  display: flex;
+  gap: 1px;
+  background: #f0f2f6;
+  padding: 3px;
+  border-radius: 7px;
+}
+.lab .route-tabs button {
+  border: 0;
+  width: auto;
+  flex: 1 0 auto;
+  white-space: nowrap;
+  padding: 3px;
+  justify-content: center;
+  font-size: 11px;
+}
+.lab .project-routes label {
+  margin: 10px 0;
+}
+.lab .project-routes select {
+  width: 0;
+  flex: 1;
+  color: #273753;
+  background: white;
+  padding: 3px;
+}
+.lab .route-row {
+  padding-bottom: 8px;
+}
+.lab .route-row button {
+  justify-content: flex-start;
+  color: #243e75;
+  font-weight: 600;
+}
+.lab .route-row small {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.lab .route-row button small {
+  color: #ae2347;
+}
+@media (max-width: 580px) {
+  .lab footer {
+    max-width: calc(100% - 12px);
+    overflow-x: auto;
+    bottom: 8px;
+  }
+}
+.lab .edge-caption {
+  position: absolute;
+  pointer-events: none;
+  top: 68px;
+  left: 18px;
+  color: #fff;
+  background: #242936;
+  padding: 6px 11px;
+  font-size: 12px;
+  border-radius: 6px;
+}
+.lab .route-row {
+  padding: 4px;
+  border-radius: 7px;
+}
+.lab .route-row[data-highlight='true'],
+.lab aside button[data-highlight='true'],
+.lab .lab-evidence {
+  background: #eef3fc;
+  box-shadow: inset 3px 0 #365db0;
+}
+.lab .route-row button[aria-pressed='true'] {
+  color: white;
+}
+.lab .route-row button[aria-pressed='true'] small {
+  color: #ffabb6;
+}
+.lab .route-row .lab-source {
+  margin-top: 4px;
+  padding: 7px;
+  background: white;
+  color: #204caa;
+  border: 1px solid #cad7f2;
+}
+.lab .route-row .lab-source small {
+  width: 100%;
+  font-weight: 400;
+}
+.lab .route-row .lab-source:hover {
+  background: #dfebff;
+}
+.lab .lab-evidence {
+  padding: 8px 10px;
+  margin: 8px 0;
+}
+.lab .lab-evidence strong {
+  padding: 0;
+  font-size: 12px;
+}
+
+.lab .live-toggle i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  border: 1px solid #637186;
+}
+.lab .live-toggle[aria-pressed='true'] i {
+  background: #9cbeff;
+  border-color: #9cbeff;
+}
+.lab .live-panel {
+  background: #f4f7fc;
+  padding: 10px;
+  margin: 10px 0;
+  border-radius: 7px;
+}
+.lab .live-panel h4 {
+  margin: 6px 0;
+  font-size: 12px;
+}
+.lab .live-panel p {
+  margin: 4px 0;
+}
+.lab .live-line {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 6px;
+  font-size: 11px;
+  color: #2c4780;
+}
+.lab .live-line small {
+  white-space: nowrap;
+}
+@media (min-width: 541px) and (max-width: 770px) {
+  .lab header strong {
+    display: none;
+  }
+  .lab header button[title='Источники и управление'] {
+    font-size: 0;
+    gap: 0;
+  }
+  .lab header button[title='Источники и управление'] svg {
+    display: block;
+  }
+}
+@media (max-width: 430px) {
+  .lab header strong {
+    display: none;
+  }
+}
+.lab .lab-live-overlay {
+  --lab-live-session: #204db5;
+  --lab-live-fresh: #07855c;
+  --lab-live-unknown: #9099ab;
+  --lab-live-halo: #204db524;
+  --lab-live-rim: #204db540;
+  --lab-live-linked: #204db50b;
+}

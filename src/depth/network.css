@@ -1,0 +1,350 @@
+.lab .network {
+  position: absolute;
+  inset: 0;
+  background: white;
+  display: flex;
+}
+.inv-toggle {
+  display: flex;
+  gap: 4px;
+  margin: 12px 0;
+  background: #ecf0f7;
+  padding: 3px;
+  border-radius: 9px;
+}
+.lab .inv-links button {
+  display: block;
+}
+.lab .inv-links button small {
+  margin-top: 3px;
+}
+.lab .inv-toggle button {
+  justify-content: center;
+  border: none;
+  padding: 4px;
+}
+.inv-matrix .inv-head,
+.lab .inv-matrix button {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) repeat(5, 17px);
+  gap: 2px;
+  align-items: center;
+  padding: 6px 3px;
+}
+.inv-matrix .inv-head {
+  font:
+    11px Consolas,
+    monospace;
+  color: #66728a;
+}
+.inv-matrix span {
+  text-align: center;
+}
+.inv-matrix span:first-child {
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.inv-known {
+  color: #205cca;
+  font-size: 10px;
+}
+.inv-gap {
+  color: #788399;
+}
+.inv-matrix .inv-gap {
+  font-size: 16px;
+  line-height: 12px;
+}
+.inv-facts dl > div {
+  padding: 8px 0;
+  border-bottom: 1px solid #e4e9ef;
+}
+.inv-facts dt {
+  font-size: 11px;
+  font-weight: 600;
+  color: #4b5971;
+}
+.inv-facts dd {
+  margin: 4px 0;
+  font-size: 12px;
+}
+.inv-facts small {
+  margin-top: 4px;
+}
+.lab .inv-caption {
+  margin-bottom: 12px;
+  color: #1b639e;
+}
+.fabric-view .net-map {
+  background: radial-gradient(ellipse at 50% 40%, #0c2036, #050c17 76%);
+  color: #b8daff;
+}
+.fabric-view .net-map :is(header, footer) {
+  background: #112133f5;
+  color: #ecf7ff;
+  border-color: #28415e;
+}
+.lab .fabric-view .net-map button {
+  color: #cce0f7;
+}
+.lab .fabric-view .net-map button:hover {
+  background: #1d3752;
+}
+.lab .fabric-view .net-map button[aria-pressed='true'] {
+  background: #225a85;
+  color: white;
+}
+.fabric-view .net-local {
+  color: #4abfff;
+}
+.fabric-view .net-workstation {
+  color: #ff98cd;
+}
+.fabric-view .net-cloud {
+  color: #39dec9;
+}
+.fabric-view .net-external {
+  color: #cdaaff;
+}
+.fabric-view .net-unknown {
+  color: #ffbf67;
+}
+.fabric-view .net-dot rect {
+  fill: #09203c;
+}
+.fabric-view .net-dot text {
+  stroke: #081424;
+  fill: #deedff;
+}
+.fabric-view .net-hub text {
+  font-weight: 700;
+  fill: white;
+}
+.fabric-view .net-wire.placement {
+  color: #649dc3;
+}
+.fabric-view .net-wire.route {
+  color: #58d7ff;
+}
+.fabric-view .net-wire.external {
+  color: #ca9fff;
+}
+.fabric-view .net-wire.local {
+  color: #ffbd75;
+}
+.net-map {
+  position: relative;
+  overflow: hidden;
+  background: radial-gradient(#e4e8ef 0.8px, transparent 0.9px) center/20px 20px;
+}
+.net-map > svg {
+  position: relative;
+  touch-action: none;
+  outline: none;
+}
+.net-back {
+  position: absolute;
+  inset: 0;
+  opacity: 0.3;
+  pointer-events: none;
+}
+.net-panel {
+  width: 310px;
+  height: 100%;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  padding: 22px 19px;
+  border-left: 1px solid #dde2eb;
+  background: #fcfdff;
+}
+.lab .net-panel h3 {
+  margin: 9px 0;
+  font-size: 19px;
+}
+.lab .net-panel button,
+.lab .net-panel summary {
+  width: 100%;
+  padding: 8px 5px;
+  text-align: left;
+  white-space: normal;
+  border-top: 1px solid #e4e9ef;
+  cursor: pointer;
+  font-size: 12px;
+}
+.lab .net-panel small {
+  display: block;
+}
+.lab .net-panel button > small {
+  margin-left: auto;
+}
+.lab .net-panel .net-return {
+  margin: 12px 0;
+  color: #2949ac;
+}
+.lab .net-panel strong {
+  background: #edf2fe;
+  padding: 5px 9px;
+  color: #264386;
+}
+.lab .net-note {
+  background: #fff3dd;
+  padding: 10px;
+  color: #774400;
+  border-radius: 6px;
+}
+.net-dot,
+.net-wire,
+.net-zone,
+.net-line {
+  color: #778599;
+  cursor: pointer;
+}
+.net-local {
+  color: #2456c1;
+}
+.net-workstation {
+  color: #ab407e;
+}
+.net-cloud {
+  color: #008177;
+}
+.net-external {
+  color: #7743bb;
+}
+.net-unknown {
+  color: #b16c16;
+}
+.net-zone {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: currentColor;
+  margin-right: 4px;
+}
+.net-dot text {
+  font: 500 11px system-ui;
+  fill: #263345;
+  stroke: white;
+  stroke-width: 4;
+  paint-order: stroke;
+}
+.net-wire {
+  fill: none;
+  stroke: currentColor;
+}
+.network .route {
+  color: #1854cd;
+}
+.network .external {
+  color: #7644b3;
+}
+.network .local {
+  color: #b56b12;
+}
+.network .placement {
+  color: #8391a5;
+  stroke-dasharray: 4 4;
+}
+.net-line {
+  width: 17px;
+  flex-shrink: 0;
+  border-top: 2px solid currentColor;
+}
+.net-line.placement {
+  border-top-style: dashed;
+}
+.net-wire .net-hit {
+  stroke: transparent;
+  stroke-width: 13;
+  stroke-dasharray: none;
+}
+.net-wire:hover path:last-child {
+  stroke-width: 3;
+}
+.lab .net-map footer {
+  width: max-content;
+  max-width: 98%;
+}
+@media (max-width: 729px) {
+  .lab .network {
+    flex-direction: column;
+  }
+  .net-panel {
+    width: 100%;
+    height: 43%;
+    border-top: 1px solid #dde2eb;
+    padding: 12px;
+  }
+  .lab .net-map footer {
+    bottom: 6px;
+  }
+}
+
+.lab .fabric-view .net-panel {
+  background: #0d1929;
+  border-left: 1px solid #20364b;
+  color: #e5effa;
+}
+.lab .fabric-view .net-panel :is(p, small, summary, .inv-head, .inv-gap) {
+  color: #a6bdd4;
+}
+.lab .fabric-view .net-panel button {
+  color: #d3e7f9;
+  border-color: #23374b;
+}
+.lab .fabric-view .net-panel :is(button:hover, button[aria-pressed='true'], strong) {
+  background: #204565;
+  color: white;
+}
+.lab .fabric-view .net-panel .inv-toggle {
+  background: #07121f;
+}
+.lab .fabric-view .net-panel .inv-known,
+.lab .fabric-view .net-panel .inv-caption {
+  color: #64d8fa;
+}
+.lab .fabric-view .net-panel .net-note {
+  background: #302617;
+  color: #ffd59a;
+}
+.lab .fabric-view .net-panel .net-note small {
+  color: #e8bb8d;
+}
+.lab .fabric-view .net-panel :is(summary, .inv-facts dl > div) {
+  border-color: #25405b;
+}
+.lab .fabric-view .net-panel dt {
+  color: #87caf9;
+}
+.fabric-view .net-annotation {
+  stroke: #ffc579;
+}
+.fabric-view .fan-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px;
+}
+.lab .fabric-view .fan-list button,
+.lab .fabric-view .net-panel .fan-action {
+  background: #142b42;
+  padding: 8px;
+  color: #cfeaff;
+}
+.lab .fabric-view .fan-list button:hover,
+.lab .fabric-view .net-panel .fan-action:hover {
+  background: #244966;
+}
+.lab .fabric-view .net-panel .net-return {
+  color: #70d5ff;
+}
+.fabric-view .net-line.route {
+  color: #58d7ff;
+}
+.fabric-view .net-line.external {
+  color: #ca9fff;
+}
+.fabric-view .net-line.local {
+  color: #ffbd75;
+}

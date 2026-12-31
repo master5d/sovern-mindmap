@@ -1,0 +1,19 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "Capability for the main window",
+  "windows": ["main"],
+  "permissions": [
+    "core:default",
+    "opener:default",
+    "fs:default",
+    "dialog:default",
+    "fs:allow-write-text-file",
+    { "identifier": "fs:allow-mkdir", "allow": [{ "path": "$APPDATA/boards" }] },
+    { "identifier": "fs:allow-remove", "allow": [{ "path": "$APPDATA/boards/*.canvas" }] },
+    {
+      "identifier": "fs:scope",
+      "allow": ["$APPDATA/*", "$APPDATA/**"]
+    }
+  ]
+}

@@ -1,0 +1,97 @@
+.lab {
+  --weave-intent: #bc2c47;
+  --weave-principles: #244ba2;
+  --weave-roadmap: #b17a00;
+}
+.lab canvas.carpet-art {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.lab .pillar-tabs {
+  position: absolute;
+  top: 72px;
+  left: 18px;
+  display: grid;
+  gap: 3px;
+  background: #fffffff0;
+  border: 1px solid #dde0e6;
+  padding: 4px;
+  border-radius: 10px;
+}
+.lab .pillar-tabs button {
+  font-weight: 500;
+  justify-content: flex-start;
+}
+.lab .pillar-tabs span {
+  width: 16px;
+  font: 18px/1 system-ui;
+  color: var(--weave-intent);
+}
+.lab .pillar-tabs button:nth-child(2) span {
+  color: var(--weave-principles);
+}
+.lab .pillar-tabs button:nth-child(3) span {
+  color: var(--weave-roadmap);
+}
+.lab .pillar-tabs button[aria-pressed='true'] :is(span, small) {
+  color: white;
+}
+.lab .pillar-tabs small {
+  font-size: 10px;
+}
+.lab .pillar-panel h3 {
+  margin-top: 7px;
+}
+.lab .pillar-panel button {
+  padding: 8px 6px;
+}
+.lab .pillar-panel p {
+  margin: 9px 0;
+}
+.lab .pillar-panel small {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.lab .pillar-source {
+  background: #f3f6fa;
+  margin-top: 14px;
+  padding: 10px;
+  border-radius: 6px;
+}
+.lab .node-basis {
+  font-size: 12px;
+  margin: 8px 0 14px;
+}
+.lab .node-basis summary {
+  cursor: pointer;
+  color: #2a4982;
+}
+.lab .lab-stage footer {
+  max-width: calc(100% - 16px);
+  overflow-x: auto;
+}
+@media (max-width: 890px) {
+  .lab .pillar-tabs {
+    display: flex;
+    top: 58px;
+    left: 9px;
+  }
+  .lab .pillar-tabs button {
+    font-size: 11px;
+    padding: 0 4px;
+  }
+  .lab .lab-stage:has(.pillar-tabs) aside {
+    top: 105px;
+    max-height: calc(100% - 182px);
+  }
+}
+@media (max-width: 540px) {
+  .lab .pillar-tabs {
+    top: 110px;
+  }
+  .lab .lab-stage:has(.pillar-tabs) aside {
+    top: 153px;
+    max-height: calc(100% - 213px);
+  }
+}

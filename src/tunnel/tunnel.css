@@ -1,0 +1,276 @@
+
+@import '@xyflow/react/dist/style.css';
+
+.tunnel-editor {
+  --te-canvas: #1F1F22;
+  --te-grid-dot: #3A3A40;
+  --te-card: #1A1A1D;
+  --te-divider: #26262B;
+  --te-panel: #161619;
+  --te-text: #E8E8EA;
+  --te-text-2: #A0A0AA;
+  --te-text-3: #85858F;
+  --te-btn-primary-bg: #F2F2F3;
+  --te-btn-primary-fg: #111113;
+  --te-btn-2-bg: #1D1D21;
+  --te-btn-2-border: #34343A;
+  --te-error: #E5484D;
+  --te-warning: #F5A524;
+  --te-ok: #2FC08A;
+  --te-edge: #6B6B76;
+  --te-type-entry: #E8E8EA;
+  --te-type-message: #5B8CFF;
+  --te-type-delay: #F5A524;
+  --te-type-action: #B57BFF;
+  --te-type-offer: #2FC08A;
+  --te-type-ask: #38BDF8;
+  --te-type-filter: #E5484D;
+  --te-type-deliver: #14B8A6;
+  --te-type-wait_event: #C2A36B;
+  --te-type-menu: #F472B6;
+  --te-type-split: #94A3B8;
+  --te-agent: #F2F2F3;
+
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  width: 100%;
+  /* Редактор занимает высоту окна за вычетом шапки страницы (--te-offset-top задаёт страница), но не ниже 520 px. */
+  height: 100%;
+  height: max(520px, calc(100vh - var(--te-offset-top, 140px)));
+  height: max(520px, calc(100dvh - var(--te-offset-top, 140px)));
+  min-height: 520px;
+  background: var(--te-canvas);
+  color: var(--te-text);
+  font-family: Inter, 'Segoe UI', system-ui, sans-serif;
+  font-size: 14px;
+  line-height: 1.4;
+  box-sizing: border-box;
+}
+
+/* Падение редактора: сообщение в точке монтирования (main.tsx), без сетки холста */
+.tunnel-editor--fatal { display: block; height: auto; min-height: 0; padding: 16px; }
+.tunnel-fatal__title { margin: 0 0 6px; font-size: 15px; font-weight: 600; color: var(--te-error); word-break: break-word; }
+.tunnel-fatal__hint { margin: 0; font-size: 13px; color: var(--te-text-2); }
+
+.tunnel-editor *, .tunnel-editor *::before, .tunnel-editor *::after { box-sizing: border-box; }
+
+.tunnel-editor__main { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.tunnel-editor__canvas { position: relative; flex: 1 1 0; min-width: 0; min-height: 0; }
+.tunnel-editor { grid-template-rows: minmax(0, 1fr); }
+/* Библиотека: без колонки палитры — холст и (при выборе блока) свойства только для чтения */
+.tunnel-editor--library { grid-template-columns: minmax(0, 1fr) auto; }
+.tunnel-editor__right {
+  width: 320px; min-height: 0; overflow-y: auto;
+  background: var(--te-panel); border-left: 1px solid var(--te-divider);
+}
+.tunnel-editor__right:empty { display: none; }
+
+/* React Flow */
+.tunnel-editor .react-flow { background: var(--te-canvas); font-family: inherit; }
+.tunnel-editor .react-flow__background { background-color: var(--te-canvas); }
+.tunnel-editor .react-flow__background pattern circle,
+.tunnel-editor .react-flow__background circle { fill: var(--te-grid-dot); }
+.tunnel-editor .react-flow__edge-path { stroke: var(--te-edge); stroke-width: 1.5; }
+.tunnel-editor .react-flow__edge.selected .react-flow__edge-path,
+.tunnel-editor .react-flow__edge:focus .react-flow__edge-path { stroke: var(--te-text); }
+.tunnel-editor .react-flow__edge-text { font-family: inherit; font-size: 12px; fill: var(--te-text-2); }
+.tunnel-editor .react-flow__connection-path { stroke: var(--te-text-2); stroke-width: 1.5; }
+.tunnel-editor .react-flow__handle {
+  width: 10px; height: 10px; min-width: 0; min-height: 0;
+  background: var(--te-btn-2-bg); border: 1.5px solid var(--te-edge); border-radius: 50%;
+}
+.tunnel-editor .react-flow__handle:hover,
+.tunnel-editor .react-flow__handle.connectingto,
+.tunnel-editor .react-flow__handle.connectingfrom { border-color: var(--te-text); background: var(--te-text); }
+.tunnel-editor .react-flow__controls {
+  background: var(--te-panel); border: 1px solid var(--te-divider); border-radius: 8px;
+  box-shadow: none; overflow: hidden;
+}
+.tunnel-editor .react-flow__controls-button {
+  background: var(--te-panel); border-bottom: 1px solid var(--te-divider); fill: var(--te-text-2); color: var(--te-text-2);
+}
+.tunnel-editor .react-flow__controls-button:hover { background: var(--te-btn-2-bg); fill: var(--te-text); }
+.tunnel-editor .react-flow__controls-button svg { fill: currentColor; }
+.tunnel-editor .react-flow__selection { background: color-mix(in srgb, var(--te-text) 6%, transparent); border: 1px solid var(--te-text-3); }
+.tunnel-editor .react-flow__nodesselection-rect { border: 1px dashed var(--te-text-3); }
+
+/* Ручки на краях карточки: `in`/`out` — на левом/правом крае в строке заголовка, кнопочные — на правом крае
+   карточки в строке кнопки (13 px = padding тела 12 + рамка 1), не поверх текста. */
+.tunnel-editor .tunnel-block > .tunnel-handle--edge { top: 20px; }
+.tunnel-editor .tunnel-block__button .tunnel-handle--edge { right: -13px; }
+
+/* Узел-блок */
+.tunnel-editor .react-flow__node-block { background: transparent; border: 0; padding: 0; border-radius: 10px; }
+.tunnel-block {
+  position: relative; width: 240px; display: flex;
+  background: var(--te-card); border: 1px solid var(--te-divider); border-radius: 10px;
+  color: var(--te-text);
+}
+.tunnel-block--selected { box-shadow: 0 0 0 2px var(--te-text-3); }
+/* Блок последней записи агента: обводка поверх рамки, не спорит с тенью выбора. */
+.tunnel-node--agent { outline: 2px solid var(--te-agent); outline-offset: 1px; }
+.tunnel-block__stripe { flex: 0 0 4px; border-radius: 10px 0 0 10px; }
+.tunnel-block__body { flex: 1; min-width: 0; padding: 10px 12px; }
+.tunnel-block__head { position: relative; display: flex; align-items: center; gap: 6px; font-size: 13px; }
+.tunnel-block__head .tunnel-icon { color: var(--te-text-2); flex: none; }
+.tunnel-block__type { font-weight: 600; color: var(--te-text); }
+.tunnel-block__id { color: var(--te-text-3); font-size: 12px; margin-left: auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tunnel-block__text {
+  margin-top: 6px; color: var(--te-text); font-size: 14px;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; word-break: break-word;
+}
+.tunnel-block__text--empty { color: var(--te-text-3); }
+.tunnel-block__buttons { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.tunnel-block__button {
+  position: relative; padding: 4px 8px; font-size: 13px; color: var(--te-text-2); min-width: 0;
+  background: var(--te-btn-2-bg); border: 1px solid var(--te-btn-2-border); border-radius: 6px;
+}
+.tunnel-block__button > span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tunnel-block__finding { margin-top: 8px; font-size: 12px; }
+
+/* Палитра — колонка сетки слева от холста, рейка сохранения — полоса над холстом: оба вне панели React Flow,
+   поэтому вписывание вида и поиск места под блок видят только свободный холст. */
+.tunnel-editor .tunnel-palette {
+  display: flex; flex-direction: column; align-items: center; gap: 6px; width: 48px; min-height: 0; overflow-y: auto;
+  padding: 6px; background: var(--te-panel); border-right: 1px solid var(--te-divider);
+}
+.tunnel-editor .tunnel-bar {
+  display: flex; align-items: center; flex-wrap: wrap; justify-content: flex-end; gap: 8px; min-width: 0;
+  padding: 8px; background: var(--te-panel); border-bottom: 1px solid var(--te-divider);
+}
+.tunnel-bar__status { white-space: nowrap; color: var(--te-text-3); font-size: 12px; }
+.tunnel-bar__reason { min-width: 0; overflow-wrap: anywhere; color: var(--te-text-2); font-size: 13px; }
+.tunnel-bar__banner { min-width: 0; overflow-wrap: anywhere; font-size: 13px; color: var(--te-ok); }
+.tunnel-bar__banner--error, .tunnel-bar__banner--conflict { color: var(--te-error); }
+
+.tunnel-btn {
+  display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px;
+  font: inherit; font-size: 13px; line-height: 1.2; cursor: pointer; border-radius: 8px;
+}
+.tunnel-editor .tunnel-palette .tunnel-btn { flex: none; justify-content: center; width: 36px; height: 36px; padding: 0; }
+.tunnel-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.tunnel-btn--primary { background: var(--te-btn-primary-bg); color: var(--te-btn-primary-fg); border: 1px solid var(--te-btn-primary-bg); }
+.tunnel-btn--secondary { background: var(--te-btn-2-bg); color: var(--te-text); border: 1px solid var(--te-btn-2-border); }
+.tunnel-btn:focus-visible { outline: 2px solid var(--te-text-2); outline-offset: 2px; }
+
+/* Правая колонка: «Сборка» и свойства блока/связи */
+.tp-panel { padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+.tp-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.tp-title { margin: 0; font-size: 15px; font-weight: 600; color: var(--te-text); }
+.tp-section { margin: 0; font-size: 12px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--te-text-2); }
+.tp-sec { display: flex; flex-direction: column; gap: 8px; padding-top: 10px; border-top: 1px solid var(--te-divider); }
+.tp-sec__head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.tp-hint { margin: 0; font-size: 13px; color: var(--te-text-2); }
+.tp-field { display: flex; flex-direction: column; gap: 4px; }
+.tp-row { display: flex; flex-direction: column; gap: 4px; }
+.tp-label { font-size: 12px; color: var(--te-text-2); }
+.tp-input {
+  width: 100%; padding: 6px 8px; font: inherit; font-size: 13px;
+  background: var(--te-btn-2-bg); color: var(--te-text); border: 1px solid var(--te-btn-2-border); border-radius: 6px;
+}
+.tp-input:focus-visible { outline: 2px solid var(--te-text-2); outline-offset: 1px; }
+.tp-input:disabled { opacity: 0.55; cursor: not-allowed; }
+.tp-textarea { resize: vertical; line-height: 1.4; }
+.tp-text { display: flex; gap: 6px; align-items: flex-start; }
+.tp-text .tp-field { flex: 1; }
+.tp-mono { font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace; font-size: 12px; }
+.tp-check { width: 16px; height: 16px; margin: 0; accent-color: var(--te-text); }
+.tp-readonly { color: var(--te-text); font-size: 13px; word-break: break-all; }
+.tp-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.tp-pair--add { grid-template-columns: 1fr auto; }
+.tp-error { font-size: 12px; color: var(--te-error); }
+.tp-tabs { display: flex; flex-wrap: wrap; gap: 4px; }
+.tp-tab {
+  padding: 4px 10px; font: inherit; font-size: 13px; cursor: pointer; border-radius: 6px;
+  background: var(--te-btn-2-bg); color: var(--te-text-2); border: 1px solid var(--te-btn-2-border);
+}
+.tp-tab--on { color: var(--te-text); border-color: var(--te-text-3); }
+.tp-card { display: flex; flex-direction: column; gap: 8px; padding: 8px; background: var(--te-card); border: 1px solid var(--te-divider); border-radius: 8px; }
+.tp-card__head { display: flex; align-items: center; justify-content: space-between; }
+.tp-card__id { font-size: 12px; color: var(--te-text-3); }
+.tp-icon-btn {
+  display: inline-flex; padding: 4px; cursor: pointer; border-radius: 6px;
+  background: transparent; color: var(--te-text-2); border: 1px solid transparent;
+}
+.tp-icon-btn:hover { color: var(--te-text); border-color: var(--te-btn-2-border); }
+.tp-icon-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.tp-danger { color: var(--te-error); }
+.tp-seg { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 3px; background: var(--te-btn-2-bg); border: 1px solid var(--te-btn-2-border); border-radius: 8px; }
+.tp-seg__item { position: relative; display: block; text-align: center; cursor: pointer; }
+.tp-seg__item input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.tp-seg__item span { display: block; padding: 5px 8px; font-size: 13px; color: var(--te-text-2); border-radius: 6px; }
+.tp-seg__item input:checked + span { background: var(--te-btn-primary-bg); color: var(--te-btn-primary-fg); }
+.tp-seg__item input:focus-visible + span { outline: 2px solid var(--te-text-2); outline-offset: 1px; }
+.tp-findings { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.tp-finding {
+  display: flex; align-items: flex-start; gap: 8px; width: 100%; padding: 6px 8px; text-align: left;
+  font: inherit; font-size: 13px; color: var(--te-text);
+  background: var(--te-card); border: 1px solid var(--te-divider); border-radius: 8px;
+}
+.tp-finding--link { cursor: pointer; }
+.tp-finding--link:hover { border-color: var(--te-btn-2-border); background: var(--te-btn-2-bg); }
+.tp-finding:focus-visible { outline: 2px solid var(--te-text-2); outline-offset: 1px; }
+.tp-finding__mark { flex: none; width: 8px; height: 8px; margin-top: 5px; border-radius: 50%; }
+.tp-finding__mark--error { background: var(--te-error); }
+.tp-finding__mark--warning { background: var(--te-warning); }
+.tp-finding__text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.tp-finding__detail { word-break: break-word; }
+.tp-finding__meta { font-size: 12px; color: var(--te-text-3); word-break: break-all; }
+
+/* Агент в «Сборке»: ход сверху вниз, поле просьбы внизу */
+.tp-agent { display: flex; flex-direction: column; gap: 8px; }
+.tp-agent__run { display: flex; flex-direction: column; gap: 8px; }
+.tp-agent__request {
+  margin: 0; padding: 6px 8px; font-size: 13px; color: var(--te-text); white-space: pre-wrap; overflow-wrap: anywhere;
+  background: var(--te-card); border: 1px solid var(--te-divider); border-radius: 8px;
+}
+.tp-plan { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.tp-plan__item { display: flex; align-items: flex-start; gap: 6px; font-size: 13px; color: var(--te-text); }
+.tp-plan__item--done { color: var(--te-text-2); }
+.tp-plan__check { flex: none; margin-top: 2px; color: var(--te-text-3); }
+.tp-plan__check--done { color: var(--te-ok); }
+.tp-events { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3px; }
+.tp-event { font-size: 12px; color: var(--te-text-2); overflow-wrap: anywhere; }
+.tp-event--write, .tp-event--final { color: var(--te-text); }
+.tp-event--tool { color: var(--te-text-3); }
+.tp-event--warning { color: var(--te-warning); }
+.tp-event--error { color: var(--te-error); }
+.tp-agent__status { margin: 0; font-size: 12px; color: var(--te-text-3); }
+.tp-agent__status--running { color: var(--te-text-2); }
+.tp-agent__summary { margin: 0; font-size: 13px; color: var(--te-text); }
+.tp-agent__banner { margin: 0; font-size: 13px; overflow-wrap: anywhere; color: var(--te-ok); }
+.tp-agent__banner--error { color: var(--te-error); }
+.tp-agent__banner--warning { color: var(--te-warning); }
+
+/* История снимков (HistoryPanel). */
+.tp-history { display: flex; flex-direction: column; gap: 8px; }
+.tp-history__list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.tp-history__row {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 6px 8px; border: 1px solid var(--te-divider); border-radius: 6px; background: var(--te-card);
+}
+.tp-history__row--current { border-color: var(--te-btn-2-border); }
+.tp-history__text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.tp-history__main { font-size: 13px; color: var(--te-text); overflow-wrap: anywhere; }
+.tp-history__tag {
+  margin-left: 6px; padding: 0 6px; border: 1px solid var(--te-btn-2-border); border-radius: 999px;
+  font-size: 11px; color: var(--te-text-2);
+}
+.tp-history__tag--current { color: var(--te-ok); }
+.tp-history__bad { font-size: 12px; color: var(--te-error); overflow-wrap: anywhere; }
+.tp-history__error { margin: 0; font-size: 13px; color: var(--te-error); overflow-wrap: anywhere; }
+.tp-history__restore { flex: none; }
+.tp-agent__foundation { margin: 0; font-size: 12px; color: var(--te-text-3); overflow-wrap: anywhere; }
+.tp-agent__closed { display: flex; flex-direction: column; gap: 4px; }
+.tp-agent__input { display: flex; flex-direction: column; gap: 6px; }
+.tp-agent__actions { display: flex; justify-content: flex-end; gap: 6px; }
+
+@media (max-width: 720px) {
+  .tunnel-editor { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; }
+  .tunnel-editor--library { grid-template-rows: minmax(0, 1fr) auto; }
+  .tunnel-editor .tunnel-palette {
+    flex-direction: row; flex-wrap: wrap; justify-content: flex-start; width: auto; max-height: 30vh;
+    border-right: 0; border-bottom: 1px solid var(--te-divider);
+  }
+  .tunnel-editor__right { width: auto; max-height: 50vh; border-left: 0; border-top: 1px solid var(--te-divider); }
+}

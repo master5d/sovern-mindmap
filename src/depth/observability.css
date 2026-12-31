@@ -1,0 +1,110 @@
+.lab .net-panel .obs-toggle {
+  width: auto;
+  border: 0;
+  padding: 4px 9px;
+  min-height: 27px;
+  background: #e4ebf5;
+}
+.lab .fabric-view .net-panel .obs-toggle {
+  background: #16354c;
+}
+.lab .net-panel .obs-toggle[aria-pressed='true'] {
+  background: #076152;
+  color: white;
+}
+.obs-summary {
+  font-size: 12px;
+  padding: 9px 0;
+  border-block: 1px solid #8093ab42;
+  margin: 10px 0;
+}
+.obs-line,
+.obs-key,
+.obs-meter {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  justify-content: space-between;
+}
+.obs-key {
+  font-size: 11px;
+  flex-wrap: wrap;
+  margin: 4px 0;
+}
+.obs-item,
+.obs-transport {
+  margin: 6px 0;
+  padding: 8px;
+  background: #7095c115;
+  border-radius: 6px;
+}
+.obs-item .obs-line,
+.obs-transport .obs-line {
+  margin: 3px 0;
+}
+.obs-meter {
+  font:
+    11px Consolas,
+    monospace;
+  margin: 4px 0;
+}
+.obs-meter span {
+  width: 32px;
+}
+.obs-meter meter {
+  flex: 1;
+  min-width: 40px;
+}
+.obs-speed {
+  font:
+    12px Consolas,
+    monospace;
+}
+.network {
+  --obs-ok: #067657;
+  --obs-warn: #965900;
+  --obs-error: #bd2726;
+  --obs-muted: #697a91;
+}
+.network.fabric-view {
+  --obs-ok: #51e3ae;
+  --obs-warn: #ffc16e;
+  --obs-error: #ff8894;
+  --obs-muted: #a6b9cd;
+}
+.obs-fresh,
+.obs-pass {
+  color: var(--obs-ok);
+}
+.obs-stale {
+  color: var(--obs-warn);
+}
+.obs-fail {
+  color: var(--obs-error);
+}
+.obs-unknown {
+  color: var(--obs-muted);
+}
+.net-dot .obs-mark {
+  stroke: white;
+  stroke-width: 2;
+  fill: currentColor;
+  pointer-events: none;
+}
+.fabric-view .net-dot .obs-mark {
+  stroke: #071624;
+}
+.net-dot .obs-unknown {
+  fill: white;
+  stroke: var(--obs-muted);
+}
+.fabric-view .net-dot .obs-unknown {
+  fill: #071624;
+  stroke: var(--obs-muted);
+}
+.net-dot .obs-symbol {
+  stroke: #061c29;
+}
+.network:not(.fabric-view) .net-dot .obs-symbol {
+  stroke: white;
+}

@@ -1,0 +1,59 @@
+{
+  "name": "sovern-mindmap",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "dev:lab": "vite --open /?view=lab",
+    "build": "tsc && vite build",
+    "build:mcp": "tsc -p tsconfig.mcp.json",
+    "build:tunnel": "vite build -c vite.tunnel.config.ts",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "build:lab": "tauri build --debug --no-bundle",
+    "tauri": "tauri"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/server": "^2.4.0",
+    "@tauri-apps/api": "^2",
+    "@tauri-apps/plugin-dialog": "^2.7.1",
+    "@tauri-apps/plugin-fs": "^2.5.1",
+    "@tauri-apps/plugin-opener": "^2",
+    "@types/dagre": "^0.7.54",
+    "@xyflow/react": "^12.10.2",
+    "dagre": "^0.8.5",
+    "html-to-image": "^1.11.13",
+    "lucide-react": "^1.14.0",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "zundo": "^2.3.0",
+    "zustand": "^5.0.13"
+  },
+  "devDependencies": {
+    "@modelcontextprotocol/client": "^2.4.0",
+    "@tailwindcss/postcss": "^4.2.4",
+    "@tailwindcss/vite": "^4.2.4",
+    "@tauri-apps/cli": "^2",
+    "@types/node": "^25.9.8",
+    "@types/react": "^19.1.8",
+    "@types/react-dom": "^19.1.6",
+    "@vitejs/plugin-react": "^4.6.0",
+    "autoprefixer": "^10.5.0",
+    "jsdom": "^29.1.1",
+    "postcss": "^8.5.23",
+    "tailwindcss": "^4.2.4",
+    "typescript": "~5.8.3",
+    "vite": "^7.3.5",
+    "vitest": "^4.1.11"
+  },
+  "overrides": {
+    "@hono/node-server": "^2.0.5",
+    "body-parser": "^2.3.0",
+    "esbuild": "^0.28.1",
+    "fast-uri": "^3.1.4",
+    "hono": "^4.12.27",
+    "undici": "^7.28.0",
+    "vite": "^7.3.5"
+  }
+}

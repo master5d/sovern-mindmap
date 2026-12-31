@@ -1,0 +1,110 @@
+.lab .lab-history-overlay {
+  --lab-history-added: #204db5;
+  --lab-history-removed: #737e96;
+  --lab-history-moved: #b33d26;
+  --lab-history-paper: #fff;
+}
+.lab .timeline {
+  position: absolute;
+  inset: 0;
+  background: white;
+}
+.lab .timeline footer {
+  width: min(850px, calc(100% - 28px));
+  padding: 10px 14px;
+  gap: 5px;
+}
+.lab .timeline button:disabled {
+  opacity: 0.36;
+  cursor: default;
+}
+.lab .timeline aside {
+  max-height: calc(100% - 182px);
+}
+.lab .timeline aside strong {
+  white-space: normal;
+  padding: 0;
+  color: #204db5;
+}
+.lab .timeline .time-range {
+  flex: 1;
+  min-width: 120px;
+  margin: 0 10px;
+}
+.lab .time-range input {
+  width: 100%;
+  cursor: ew-resize;
+  accent-color: #2446a3;
+}
+.lab .time-range small {
+  display: flex;
+  justify-content: space-between;
+  white-space: nowrap;
+}
+.lab .time-counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  font-size: 11px;
+  margin: 10px 0;
+}
+.lab .time-counts span {
+  padding: 3px 6px;
+  background: #f2f4f8;
+  border-radius: 4px;
+}
+.lab .timeline nav button {
+  color: #fff;
+  background: #242936;
+}
+@media (max-width: 640px) {
+  .lab .timeline header strong {
+    display: none;
+  }
+  .lab .timeline nav {
+    top: 12px;
+    left: auto;
+    right: 10px;
+  }
+  .lab .timeline header {
+    top: 12px;
+  }
+  .lab .timeline aside {
+    top: 64px;
+    width: min(44vw, 220px);
+    right: 8px;
+    padding: 10px;
+    max-height: calc(100% - 186px);
+  }
+  .lab .timeline footer {
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0;
+    padding: 4px;
+  }
+  .lab .timeline .time-range {
+    order: -1;
+    flex-basis: 100%;
+  }
+}
+
+.lab .time-marks {
+  position: relative;
+  margin: 0 8px;
+  height: 6px;
+  pointer-events: none;
+}
+.lab .time-marks i {
+  position: absolute;
+  bottom: 0;
+  height: 4px;
+  width: 2px;
+  background: #5379cc;
+}
+.lab .time-marks .transfer {
+  background: #b33d26;
+  height: 7px;
+}
+.lab .time-marks .gone {
+  background: #737e96;
+}
