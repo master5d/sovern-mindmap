@@ -1,12 +1,20 @@
 # SOVERN MindMap
 
-Plan a project as a mind map, then switch the same board to a diagram, priority matrix, timeline, Kanban board or outline. The editor runs in a browser or a Tauri desktop window.
+Map out a project, then use the same board to see deadlines, priorities or work in progress. Switch between **mind map, diagram, priority matrix, timeline, Kanban and outline** in the browser or the Tauri desktop app.
+
+[Quick start](#run-locally) · [Lab View walkthrough](#try-lab-view) · [MCP and AI](#optional-integrations) · [Apache 2.0](LICENSE)
+
+![Community garden mind map with three project branches, task budgets and dates in the dark theme](docs/garden.png)
+
+The community garden example has three tasks. Their budgets of 100, 250 and 50 add up to 400 at the root.
 
 ## Run locally
 
-Use Node.js 26 and npm. From the project directory run
+Use Node.js 26 and npm. Clone the repository and start the development server.
 
 ```sh
+git clone https://github.com/master5d/sovern-mindmap.git
+cd sovern-mindmap
 npm ci
 npm run dev
 ```
@@ -15,9 +23,21 @@ Open [the editor](http://localhost:1420/) or [Lab View](http://localhost:1420/?v
 
 ## Try Lab View
 
-Open **Network Lens → Fabric → What If → Без Edge → По времени**. Move the slider to see how the simulated loss of a machine affects services as their placements change. Use **Сейчас** to return to your scenario. Try the flat and isometric projections.
+Lab View is a separate, read-only example with 24 fictional projects, 11 services and 10 machines. The six snapshots, metrics, sessions and code examples are simulated. The demo does not inspect your devices.
 
-The public demo contains 24 fictional projects, 11 services, 10 machines and six snapshots. Metrics, sessions, history and code examples are simulated. The demo does not inspect your devices.
+| Isometric layers | Living carpet |
+| --- | --- |
+| [![Projects, services and machines on three connected planes](docs/lab.png)](docs/lab.png) | [![Top-down circular map around Intent, Principles and Roadmap](docs/carpet.png)](docs/carpet.png) |
+| Follow a connection across the three layers. | Choose **Ковёр** and **2D** to see the same nodes from above. |
+
+### What happens if Edge goes offline?
+
+1. Open **Network Lens → Fabric → What If** and choose **Без Edge** (without Edge).
+2. Select **По времени** (over time) and move from snapshot 3 to snapshot 4.
+3. Look for the teal line. Captioning moved to `compute-1`, so losing `edge-1` now affects two services instead of three. Red dashed lines lead to Dashboard and Demo Gateway.
+4. Select **Сейчас** (now) to return to your scenario.
+
+![Snapshot 4 showing two affected services on edge-1 and Captioning running on compute-1](docs/timeline.png)
 
 ## Keep your work
 
