@@ -45,6 +45,11 @@ with sync_playwright() as w:
         p.get_by_title('Живой ковёр').click()
         expect(p.locator('.pillar-tabs svg polygon')).to_have_count(3)
         expect(p.locator('.pillar-tabs')).to_contain_text('Draft')
+        if not args.live:
+            expect(p.locator('.lab-signals [data-agent-count]')).to_have_count(1)
+            expect(p.locator('.lab-signals [data-binding]')).to_have_count(1)
+            expect(p.locator('.lab-signals [data-switch]')).to_have_count(1)
+            expect(p.locator('.lab-signals .recent-git')).to_have_count(2)
         for project in ("Library", "Planner"):
             p.get_by_label("Найти узел", exact=True).fill(project)
             p.locator(".lab-stage aside button").filter(has_text=project).first.click()
@@ -59,6 +64,16 @@ with sync_playwright() as w:
         print('Two projects, same filename, both projections OK')
         p.get_by_label("Найти узел", exact=True).fill("Library")
         p.locator(".lab-stage aside button").filter(has_text="Library").first.click()
+        if not args.live:
+            p.get_by_title('История лабы').click()
+            commits = p.get_by_label('Коммит проекта', exact=True)
+            expect(commits).to_have_value('3')
+            commits.press('Home')
+            expect(commits).to_have_value('1')
+            commits.press('End')
+            expect(commits).to_have_value('3')
+            click('Сейчас ↗')
+            print('Git scrubber, documented binding, presence and switch OK')
         p.get_by_role("button", name="Dependencies", exact=True).click()
         woven = p.locator('.route-row [data-route-mark="project:library→project:atlas"]')
         expect(woven).to_be_visible()

@@ -98,3 +98,70 @@ test('only project IDs pass through the directional neighbour lists', async t =>
   assert.deepEqual(tab.state.dependencies, ['project:two'])
   assert.deepEqual(tab.state.consumers, ['project:three'])
 })
+
+test('voice navigation returns only the rendered values for the requested tab', async t => {
+  const { cli, poll, receive, state } = await sandbox(t);
+  const tab = randomUUID();
+  Object.assign(state, { dynamics: false, agents: false, scale: 1, pillar: null, timeline: false });
+  await poll(tab);
+  const commands = [
+    ['dynamics', 'on', { enabled: true }, { dynamics: true }],
+    ['agents', 'on', { enabled: true }, { agents: true }],
+    ['pillar', '1', { pillar: 1 }, { pillar: 1 }],
+    ['pillar', '2', { pillar: 2 }, { pillar: 2 }],
+    ['pillar', '3', { pillar: 3 }, { pillar: 3 }],
+    ['pillar', 'off', { pillar: null }, { pillar: null }],
+    ['zoom', 'in', { direction: 'in' }, { scale: 1.5 }],
+    ['zoom', 'out', { direction: 'out' }, { scale: 1.2 }],
+    ['timeline', 'on', { enabled: true }, { timeline: true, moments: 120, commits: 42 }],
+    ['moment', '120', { moment: 120 }, { moment: 120 }],
+    ['commit', '1', { commit: 1 }, { commit: 1 }],
+    ['timeline', 'off', { enabled: false }, { timeline: false, moment: null, commit: null }],
+    ['agents', 'off', { enabled: false }, { agents: false }],
+    ['dynamics', 'off', { enabled: false }, { dynamics: false }],
+  ];
+  for (const [type, arg, fields, changes] of commands) {
+    const result = cli(type, arg, '--tab', tab);
+    const { id, command } = await receive(tab);
+    assert.deepEqual(command, { type, ...fields });
+    Object.assign(state, changes);
+    await poll(tab, { ack: { id, ok: true } });
+    const ack = await result;
+    for (const [key, value] of Object.entries(changes)) assert.equal(ack.state[key], value);
+  }
+});
+
+test('invalid voice commands and mismatched positive acknowledgements fail closed', async t => {
+  const { cli, poll, receive, state } = await sandbox(t);
+  const tab = randomUUID();
+  Object.assign(state, { timeline: true, moments: 3, commits: 1, scale: 1, agents: false });
+  await poll(tab);
+  for (const args of [['moment', '0'], ['moment', '1.5'], ['moment', '1e2'], ['commit', '01'],
+    ['commit', '9007199254740992'], ['pillar', '4'], ['pillar', '0'], ['zoom', 'left'],
+    ['agents', 'on', 'more'], ['dynamics', 'yes'], ['timeline', 'OFF']]) {
+    await assert.rejects(cli(...args), /Invalid Lab View command/);
+  }
+  for (const [type, arg, fields] of [
+    ['agents', 'on', { agents: 'true' }], ['pillar', 'off', { pillar: 'off' }],
+    ['moment', '4', { moment: 4 }], ['commit', '2', { commit: 2 }],
+    ['zoom', 'in', { scale: 0.5 }], ['zoom', 'out', { scale: 1 }],
+  ]) {
+    const result = assert.rejects(cli(type, arg), /State did not confirm/);
+    const { id } = await receive(tab);
+    await poll(tab, { ack: { id, ok: true }, state: { ...state, ...fields } });
+    await result;
+  }
+});
+
+test('a dropped poll can resume without changing command ID or leaving a pending job', async t => {
+  const { cli, poll, receive, state } = await sandbox(t);
+  const tab = randomUUID();
+  await poll(tab);
+  const done = cli('focus', 'project:one');
+  const missed = await receive(tab);
+  const again = await (await poll(tab, { resume: true })).json();
+  assert.deepEqual(again, missed);
+  await poll(tab, { resume: true, ack: { id: again.id, ok: true }, state: { ...state, focus: 'project:one' } });
+  assert.equal((await done).state.focus, 'project:one');
+  assert.deepEqual(await (await poll(tab, { resume: true })).json(), {});
+});

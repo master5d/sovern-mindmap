@@ -1,11 +1,11 @@
-import { evolveHistory } from './evolution'
+import { commitCount, commitEvolution, evolveHistory, type CommitLog } from './evolution'
 import { ProjectMark, MarksEnabled } from './ProjectMark'
 import { useContext } from 'react'
 import { Carpet } from './Carpet'
 import { carpetFit, changeTilt } from './weave'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { ChevronLeft, ChevronRight, Play, Pause, History, Crosshair, Rotate3d } from 'lucide-react'
-import { fit, pan, initial, clamp, type Item, type Slots, type Camera } from '../lab/geometry'
+import { fit, pan, project, initial, clamp, type Item, type Slots, type Camera } from '../lab/geometry'
 import { scene } from '../lab/scene'
 import { HistoryOverlay } from './HistoryOverlay'
 import { LiveOverlay } from './LiveOverlay'
@@ -17,6 +17,12 @@ import type { LiveData } from './live'
 import './timeline.css'
 
 interface Props {
+  git?: CommitLog
+  initialProject?: string
+  moment?: number
+  commitMoment?: number
+  onMoment?: (index: number, total: number) => void
+  onCommitMoment?: (index: number, total: number) => void
   machine?: string
   carpet: boolean
   startingCamera: Camera
@@ -39,6 +45,12 @@ const date = (at: number) =>
   })
 const empty: Item[] = []
 export function Timeline({
+  git,
+  initialProject,
+  moment,
+  commitMoment,
+  onMoment,
+  onCommitMoment,
   machine,
   carpet,
   startingCamera,
@@ -56,7 +68,8 @@ export function Timeline({
   const [sessions, setSessions] = useState(false)
   const [cursor, seek] = useState<number | null>(null)
   const [playing, play] = useState(false)
-  const [selected, select] = useState('')
+  const [selected, select] = useState(machine ? '' : initialProject ?? '')
+  const [step, setStep] = useState<number | null>(null)
   const [hover, preview] = useState('')
   const [orbit, rotate] = useState(false)
   const [view, setView] = useState<Camera>()
@@ -82,7 +95,7 @@ export function Timeline({
   }, [attempt])
   const history = useMemo(() => {
     if (!data) return { all: empty, frames: [] }
-    if (!machine) return evolveHistory(data, structure(data, current, slots, carpet))
+    if (!machine) return evolveHistory(data, structure(data, current, slots, carpet), git)
     // Only registry revisions contain placement evidence. No present-day entities or targets.
     return structure(
       { origins: [], frames: data.frames.map((f) => ({ ...f, projects: [] })) },
@@ -90,7 +103,7 @@ export function Timeline({
       {},
       true,
     )
-  }, [data, current, slots, carpet, machine])
+  }, [data, current, slots, carpet, machine, git])
   const frames = history.frames
   const losses = useMemo(() => (machine ? lossHistory(frames, machine) : []), [frames, machine])
   const series = sessions ? samples : frames
@@ -118,7 +131,39 @@ export function Timeline({
       ),
     [current],
   )
-  const nodes = sessions ? activeNodes : (frame?.items ?? empty)
+  const base = sessions ? activeNodes : (frame?.items ?? empty)
+  const times = !machine && frame && selected.startsWith('project:') && base.some(n => n.id === selected)
+    ? git?.[selected] : undefined
+  const count = frame ? commitCount(times, frame.at) : 0
+  const position = Math.min(step ?? count, count)
+  const nodes = useMemo(() => {
+    if (!position || position === count) return base
+    return base.map(n => n.id === selected ? { ...n, evolution: commitEvolution(position) } : n)
+  }, [base, selected, position, count])
+  // The selected glyph has its own Git cursor. Registry topology remains frozen.
+  const added = useMemo(() => frame?.added.map(n => n.id === selected
+    ? nodes.find(item => item.id === n.id) ?? n : n) ?? empty, [nodes, selected, frame])
+  useEffect(() => {
+    if (sessions || machine || !moment || !Number.isInteger(moment) || moment < 1 || moment > length) return
+    play(false)
+    seek(moment - 1)
+    preview('')
+  }, [moment, length, machine, sessions])
+  useEffect(() => {
+    setStep(null)
+  }, [index, selected, sessions])
+  useEffect(() => {
+    if (!commitMoment || !Number.isInteger(commitMoment) || commitMoment < 1 || commitMoment > count) return
+    play(false)
+    setStep(commitMoment)
+  }, [commitMoment, count])
+  useEffect(() => {
+    if (!machine && !sessions && length > 0) onMoment?.(index + 1, length)
+    else onMoment?.(0, 0)
+  }, [index, length, machine, sessions, onMoment])
+  useEffect(() => {
+    onCommitMoment?.(position, count)
+  }, [position, count, onCommitMoment])
   const marks = useContext(MarksEnabled)
   const graph = useMemo(() => scene(nodes, frame?.edges ?? [], false, marks), [nodes, frame, marks])
   const { w, h } = size
@@ -138,7 +183,7 @@ export function Timeline({
     if (i < 0 || i >= length) return
     play(false)
     seek(sessions ? (series[i]?.at ?? null) : i)
-    select('')
+    if (!selected.startsWith('project:') || sessions) select('')
     preview('')
   }
   function mode(next: boolean) {
@@ -164,11 +209,11 @@ export function Timeline({
     }
     const id = window.setTimeout(() => {
       seek(sessions ? series[index + 1].at : index + 1)
-      select('')
+      if (!selected.startsWith('project:') || sessions) select('')
       preview('')
     }, 1200 / speed)
     return () => window.clearTimeout(id)
-  }, [playing, index, length, series, speed])
+  }, [playing, index, length, series, speed, selected, sessions])
   useLayoutEffect(() => {
     const el = canvas.current!
     renderedCamera.current = camera
@@ -235,6 +280,7 @@ export function Timeline({
   const entry = series[index]
   const total = frame ? frame.added.length + frame.removed.length + frame.moves.length : 0
   const chosen = nodes.concat(frame?.removed ?? []).find((n) => n.id === selected)
+  const pinpoint = position && chosen ? project(chosen, camera) : null
   return (
     <div
       className={machine ? 'timeline loss-timeline' : 'timeline'}
@@ -302,10 +348,18 @@ export function Timeline({
           camera={camera}
           size={size}
           selected={selected}
-          added={frame.added}
+          added={added}
           removed={frame.removed}
           moves={frame.moves}
         />
+      )}
+      {pinpoint && (
+        <svg aria-hidden="true" width={w} height={h}
+          style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }}>
+          <circle cx={w / 2 + pinpoint.x} cy={h / 2 + pinpoint.y}
+            r={clamp(camera.scale * 16, 4, 105) + 6} fill="none" stroke="#17766c" strokeWidth="2"
+            strokeDasharray="4 5" strokeDashoffset={-position * 2} />
+        </svg>
       )}
       {sample && (
         <LiveOverlay
@@ -395,11 +449,23 @@ export function Timeline({
                 {chosen && <strong><ProjectMark id={chosen.id} />{chosen.label}</strong>}
                 {marks && frame.coverage[2] && (
                   <p>
-                    Узор растёт по числу дат наблюдения проекта (UTC) в истоках Git и реестре.
-                    {chosen?.observedDays
+                    {git && Object.keys(git).length > 0
+                      ? 'Узор растёт по коммитам Git до снимка. Если их нет, учитываются даты наблюдения (UTC).'
+                      : 'Узор растёт по числу дат наблюдения проекта (UTC) в истоках Git и реестре.'}
+                    {!count && chosen?.observedDays
                       ? ' У выбранного проекта — ' + chosen.observedDays + '.'
                       : ''}
                   </p>
+                )}
+                {times && position > 0 && (
+                  <div data-commit-step={position}>
+                    <strong>Git · {position} / {count}</strong>
+                    <input type="range" aria-label="Коммит проекта" style={{ width: '100%', accentColor: '#17766c' }}
+                      min={1} max={count} value={position} disabled={count === 1}
+                      onChange={e => { play(false); setStep(+e.target.value) }} />
+                    <small>{date(times[position - 1])}</small>
+                    <p>Меняется только узор проекта. Состав лабы остаётся на дату снимка.</p>
+                  </div>
                 )}
                 {frame.notes.map((note) => (
                   <p key={note}>{note}</p>

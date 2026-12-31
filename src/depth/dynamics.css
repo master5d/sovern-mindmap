@@ -1,0 +1,36 @@
+.lab .lab-signals {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  pointer-events: none;
+}
+.lab .recent-git {
+  stroke-width: 1.2;
+  opacity: .6;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .lab .git-bloom { animation: bloom 3s ease-out forwards }
+  @keyframes bloom {
+    from { transform: scale(.55); opacity: 1 }
+    to { transform: scale(1.7); opacity: 0 }
+  }
+  .lab .recent-git { animation: git-pulse 3.2s ease-in-out infinite }
+  @keyframes git-pulse {
+    0%, 100% { opacity: .44; transform: scale(.98) }
+    50% { opacity: .94; transform: scale(1.12) }
+  }
+}
+.lab .event-details {
+  margin: 8px 0;
+  padding: 7px 10px;
+  border-left: 2px solid #17766c;
+  font-size: 12px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+  background: #f3f7f7;
+}
+.lab .signals-warning { color: #a04b08; font-weight: 700; margin-left: 3px }

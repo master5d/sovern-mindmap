@@ -20,6 +20,12 @@ Echo provides dictation to the external agent. The optional Windows adapter requ
 
 Both projections share the three pillar profiles. Decoration must not create new edges or imply undocumented bindings. A project's rosette supplies nested directory fragments and file tags. A dependency uses both endpoint rosettes. Project history keeps the same identity while adding visible detail from distinct observation dates up to the displayed frame. Use recorded origins and registry membership only. Never infer changes from unrelated events, missing snapshots or similar names. See [visual semantics](../README.md#living-ornament--v30).
 
+## Activity, history and voice · v3.1–v3.5
+
+Use recorded Git timestamps through the displayed frame when available. Keep observation dates as a labeled fallback. Project scrubbing must preserve registry membership. The active map distinguishes recent commits, older projects, missing sources and exact pillar bindings. Agent presence requires fresh, project-specific observations. Draw movement only on a known link after observing that same session switch projects. Show client and coarse task category only. Respect reduced motion and independent display controls.
+
+The external voice agent may switch layers, select a pillar, zoom, open Timeline and seek a frame or commit by one-based index. Require an explicit tab when ambiguous, reject missing ranges, and confirm the result from the selected tab. [Event semantics](../README.md#living-dynamics--v31v35) and the [command table](../README.md#lab-view-and-echo) define these controls.
+
 ## Acceptance and maintenance
 
 On a change run the [checks](../README.md#build-and-test), including the browser save and reload scenario for storage changes. Reject a change if it introduces a failed check, silent write loss or a cross-board write. Stop the release until the failing case passes. Track follow-up work in the [backlog](../BACKLOG.md).

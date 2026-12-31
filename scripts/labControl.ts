@@ -22,7 +22,16 @@ function commandFrom(args: unknown): LabCommand | null {
     if (type === 'focus' && safeId(value)) return { type, id: value };
     if (type === 'follow' && safeId(value)) return { type, project: value };
     if (type === 'view' && (value === 'iso' || value === 'carpet')) return { type, view: value };
-    if (type === 'marks' && (value === 'on' || value === 'off')) return { type, enabled: value === 'on' };
+    if ((type === 'marks' || type === 'dynamics' || type === 'agents' || type === 'timeline')
+        && (value === 'on' || value === 'off')) return { type, enabled: value === 'on' };
+    if (type === 'pillar') {
+      if (value === 'off') return { type, pillar: null };
+      if (value === '1' || value === '2' || value === '3') return { type, pillar: Number(value) as 1 | 2 | 3 };
+    }
+    if ((type === 'moment' || type === 'commit') && typeof value === 'string' && /^[1-9]\d*$/.test(value) && Number.isSafeInteger(Number(value))) {
+      return type === 'moment' ? { type, moment: Number(value) } : { type, commit: Number(value) };
+    }
+    if (type === 'zoom' && (value === 'in' || value === 'out')) return { type, direction: value };
   }
   return null;
 }
@@ -31,10 +40,24 @@ function commandFrom(args: unknown): LabCommand | null {
 function peers(ids: unknown) {
   return Array.isArray(ids) ? ids.filter(id => safeId(id) && id.startsWith('project:')).slice(0, 24) : []
 }
+function validPosition(value: unknown, count: unknown, timeline?: boolean) {
+  return value === null || (timeline === true && typeof value === 'number' && Number.isSafeInteger(value)
+    && typeof count === 'number' && Number.isSafeInteger(count) && value > 0 && value <= count);
+}
 function sanitize(input: Partial<LabControlState>): LabControlState | null {
   if (!['carpet', 'iso'].includes(input?.view ?? '') || typeof input.marks !== 'boolean') return null;
   return {
     view: input.view!, marks: input.marks,
+    ...(typeof input.dynamics === 'boolean' && { dynamics: input.dynamics }),
+    ...(typeof input.agents === 'boolean' && { agents: input.agents }),
+    ...(typeof input.timeline === 'boolean' && { timeline: input.timeline }),
+    ...((input.pillar === null || input.pillar === 1 || input.pillar === 2 || input.pillar === 3)
+      && { pillar: input.pillar }),
+    ...(typeof input.moments === 'number' && Number.isSafeInteger(input.moments) && input.moments >= 0 && { moments: input.moments }),
+    ...(validPosition(input.moment, input.moments, input.timeline) && { moment: input.moment }),
+    ...(typeof input.commits === 'number' && Number.isSafeInteger(input.commits) && input.commits >= 0 && { commits: input.commits }),
+    ...(validPosition(input.commit, input.commits, input.timeline) && { commit: input.commit }),
+    ...(typeof input.scale === 'number' && Number.isFinite(input.scale) && input.scale > 0 && { scale: input.scale }),
     focus: safeId(input.focus) ? input.focus : null,
     project: safeId(input.project) ? input.project : null,
     path: relative(input.path) ? input.path : null,
@@ -43,13 +66,44 @@ function sanitize(input: Partial<LabControlState>): LabControlState | null {
   };
 }
 
+// A command receipt alone cannot establish that a view changed. Check
+// rendered state against the snapshot at delivery, including for zoom.
+function confirmed(command: LabCommand, before: LabControlState, after: LabControlState) {
+  switch (command.type) {
+    case 'marks':
+    case 'dynamics':
+    case 'agents':
+    case 'timeline':
+      return after[command.type] === command.enabled;
+    case 'pillar':
+      return after.pillar === command.pillar;
+    case 'moment':
+      return after.timeline === true && after.moment === command.moment;
+    case 'commit':
+      return after.timeline === true && after.commit === command.commit;
+    case 'zoom':
+      return before.scale !== undefined && after.scale !== undefined
+        && (command.direction === 'in' ? after.scale > before.scale : after.scale < before.scale);
+    case 'view':
+      return after.view === command.view;
+    case 'focus':
+      return after.focus === command.id;
+    case 'follow':
+      return after.project === command.project && after.focus === command.project;
+    case 'open':
+      return after.project === command.project && !!after.path && (!command.path || command.path === after.path);
+    case 'back':
+      return true;
+  }
+}
+
 interface Tab {
   state: LabControlState;
   seen: number;
   pending?: {
     id: string;
     command: LabCommand;
-    delivered: boolean;
+    delivered?: LabControlState;
     finish: (status: number, error?: string) => void;
   };
 }
@@ -108,10 +162,13 @@ export function labControlHandler() {
       entry.seen = now;
       const job = entry.pending;
       if (job?.delivered && ack?.id === job.id) {
-        if (ack.ok === true) job.finish(200);
-        else job.finish(422, 'Command rejected by the tab');
-      } else if (job && !job.delivered) {
-        job.delivered = true;
+        if (ack.ok !== true) job.finish(422, 'Command rejected by the tab');
+        else if (!confirmed(job.command, job.delivered, state)) job.finish(422, 'State did not confirm the command. Check state before retrying');
+        else job.finish(200);
+      } else if (job && (!job.delivered || message.resume === true)) {
+        // A response may be lost before a sequential client sees it. Resend
+        // the *same* ID to clients with deduplication, preserving the baseline.
+        job.delivered ??= state;
         return send(200, { id: job.id, command: job.command });
       }
       return send(200, {});
@@ -133,7 +190,7 @@ export function labControlHandler() {
       delete entry.pending;
       if (!res.destroyed) send(code, error ? { error } : { ok: true, tab: id, state: entry.state });
     }
-    entry.pending = { id: randomUUID(), command, delivered: false, finish };
+    entry.pending = { id: randomUUID(), command, finish };
     res.once('close', () => {
       if (entry.pending?.finish === finish && !entry.pending.delivered) finish(499, 'Client disconnected');
     });

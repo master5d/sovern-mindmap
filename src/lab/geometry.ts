@@ -8,6 +8,7 @@ export interface Entity {
   glyph?: string
   evolution?: number
   observedDays?: number
+  freshness?: number
   external?: boolean
   source: string
 }

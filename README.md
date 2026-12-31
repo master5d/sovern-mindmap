@@ -53,6 +53,13 @@ The local development server accepts view commands only when a local provider is
 | Visit a direct neighbour | `follow PROJECT_ID` |
 | Return to the previous selection | `back` |
 | Compare with and without project marks | `marks on` or `marks off` |
+| Show Git activity or agent presence | `dynamics on`, `agents on` (or `off`) |
+| Open a documented axis in carpet view | `pillar 1`, `pillar 2`, `pillar 3`, `pillar off` |
+| Change the map scale | `zoom in` or `zoom out` |
+| Show or close history | `timeline on` or `timeline off` |
+| Seek a registry frame or a selected project's revision | `moment N` or `commit N` |
+
+For a spoken request such as “show the first commit of the selected project”, the external agent opens `timeline on` and waits for `state` to report a positive `commits` count. Then it sends `commit 1` and checks the returned position. Both ranges are one-based. Select a project with `focus` before opening history. A missing range means the data is unavailable, still loading or the project was absent at that frame. Do not run a transcript as a shell command.
 
 The selected project exposes up to 24 directly linked IDs in each direction. Dependencies are providers, consumers are dependents. Mentions are excluded. Clarify an ambiguous destination. A motif is a recognition aid and can repeat. Check the label and path for identity.
 
@@ -114,7 +121,14 @@ Zoom in on a project. Its ID fixes the outline and rosette. A folder takes a con
 
 Choose Dependencies or Impact to see both project rosettes woven together along a route. The arrow indicates direction. At overview scale, select the route or a project to reveal the combined symbol. Mentions do not establish dependencies.
 
-In Timeline the green arc records distinct UTC dates with evidence for that exact project ID. Each doubling adds a petal, up to six at 64 dates. Select the project for the exact count. Sparse observations tell you nothing about work between snapshots. Disable project marks in the information panel to hide these details.
+## Living Dynamics · v3.1–v3.5
+
+The information panel lists coverage and lets you hide Git activity and agent presence. The hosted demo uses a frozen synthetic example. An enabled local provider can serve same-origin event data on loopback. No microphone, chat content or commit messages are needed.
+
+- A green pulse indicates a commit within 24 hours of the sample. An extended Git history opens a new flower. After the first day the node fades gradually to 48% opacity at day 30. A dotted outline means missing history. A failed source is flagged. Reduced motion keeps static indicators.
+- A small colored motif attached to a project reflects an explicit pillar binding. The woven border remains decorative. Bindings are shown on the current map only.
+- A violet counter shows sessions observed within three minutes. Select the project for clients and task categories. A recent switch by the same session can travel along an existing dependency in either direction. A mention, an idle link or simultaneous activity alone cannot trigger it. This records a change of project, not message traffic.
+- The Timeline snapshot fixes membership. The project slider can scrub Git timestamps up to that snapshot. Each fourfold increase adds a petal, capped at 4,096 commits. Without commit evidence the fallback counts distinct UTC observation dates and adds a petal per doubling up to 64 dates. Counts do not measure effort or code quality.
 
 ## Local browser checks
 

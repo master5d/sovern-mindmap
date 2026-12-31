@@ -6,11 +6,27 @@ export type LabCommand =
   | { type: 'open'; project: string; path?: string }
   | { type: 'back' }
   | { type: 'follow'; project: string }
-  | { type: 'marks'; enabled: boolean };
+  | { type: 'marks'; enabled: boolean }
+  | { type: 'dynamics'; enabled: boolean }
+  | { type: 'agents'; enabled: boolean }
+  | { type: 'timeline'; enabled: boolean }
+  | { type: 'pillar'; pillar: 1 | 2 | 3 | null }
+  | { type: 'moment'; moment: number }
+  | { type: 'commit'; commit: number }
+  | { type: 'zoom'; direction: 'in' | 'out' };
 
 export interface LabControlState {
   view: 'carpet' | 'iso';
   marks: boolean;
+  dynamics?: boolean;
+  agents?: boolean;
+  timeline?: boolean;
+  pillar?: 1 | 2 | 3 | null;
+  moment?: number | null;
+  moments?: number;
+  commit?: number | null;
+  commits?: number;
+  scale?: number;
   focus?: string | null;
   project?: string | null;
   path?: string | null;
@@ -27,6 +43,7 @@ export function connectLabControl(
   if (!import.meta.env.DEV || !import.meta.env.LOCAL_LAB_CONTROL) return () => {};
   const tab = crypto.randomUUID();
   let ack: { id: string; ok: boolean } | undefined;
+  let completed: typeof ack;
   let timer: ReturnType<typeof setTimeout>;
   let closed = false;
   let active: AbortController | undefined;
@@ -38,19 +55,24 @@ export function connectLabControl(
       const response = await fetch('/api/lab-control', {
         method: 'POST', cache: 'no-store', credentials: 'omit', redirect: 'error',
         headers: { 'Content-Type': 'application/json', 'X-Lab-Client': 'tab' },
-        body: JSON.stringify({ tab, state: getState(), ack }), signal: active.signal,
+        body: JSON.stringify({ tab, state: getState(), ack, resume: true }), signal: active.signal,
       });
       if (closed || !response.ok) return;
       const { id, command } = await response.json();
       if (closed) return;
       ack = undefined;
-      if (!command) return;
+      if (!command || typeof id !== 'string') return;
+      if (completed?.id === id) {
+        ack = completed;
+        return;
+      }
       try {
         await apply(command);
         ack = { id, ok: true };
       } catch {
         ack = { id, ok: false };
       }
+      completed = ack;
     } catch {
       // The local dev server can restart. Retry the ack, never the action.
     } finally {

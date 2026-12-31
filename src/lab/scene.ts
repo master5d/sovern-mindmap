@@ -10,7 +10,7 @@ const ink = ['#193871', '#c53440', '#c5a120', '#252434']
 
 // Each connection has its own raised plane and lane, in orthographic world
 // space. The extra dogleg prevents adjacent projects from sharing a riser.
-function projectRoute(a: Item, b: Item, i: number): Point[] {
+export function projectRoute(a: Item, b: Item, i: number): Point[] {
   const z = a.z + 30 + ((i * 13) % 25)
   const axis = Math.abs(a.x - b.x) >= Math.abs(a.y - b.y) ? 'x' : 'y'
   const across = axis === 'x' ? 'y' : 'x'
@@ -365,7 +365,7 @@ export function scene(items: Item[], edges: Link[], depth = false, showMarks = t
       const r = clamp(c.scale * [23, 19, 16][n.layer], 4, 105) * t
       if (r < 1 || Math.abs(x) > w / 2 + r || Math.abs(y) > h / 2 + r) continue
       dots.push({ x, y, r, node: n })
-      ctx.globalAlpha = t * (dim && !near.has(n.id) ? 0.21 : 1)
+      ctx.globalAlpha = t * (dim ? (near.has(n.id) ? 1 : 0.21) : n.freshness ?? 1)
       const img = sprite(n, r, dpr)
       const s = img.width / dpr
       ctx.drawImage(img, x - s / 2, y - s / 2, s, s)

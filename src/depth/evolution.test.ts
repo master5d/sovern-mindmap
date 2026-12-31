@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import { arrange } from '../lab/geometry'
-import { evolveHistory } from './evolution'
+import { commitCount, commitEvolution, evolveHistory } from './evolution'
 import { structure, type HistoryData } from './history'
 
 const day = 86400
@@ -40,4 +40,24 @@ it('caps the drawing without truncating the count', () => {
   const data = { origins: [], frames: Array.from({ length: 80 }, (_, i) => sample(i * day, ['A'])) }
   const { frames } = evolveHistory(data, structure(data, items, slots))
   expect(frames[79].items.find(n => n.id === 'project:a')).toMatchObject({ evolution: 1, observedDays: 80 })
+})
+
+it('preserves equal-second commits and bounds growth without truncating the count', () => {
+  expect(commitCount(undefined, 10)).toBe(0)
+  expect(commitCount([5, 10, 10, 11], 4)).toBe(0)
+  expect(commitCount([5, 10, 10, 11], 10)).toBe(3)
+  expect(commitCount([5, 10, 10, 11], 11)).toBe(4)
+  expect(commitEvolution(4)).toBeCloseTo(1 / 6)
+  expect(commitEvolution(5000)).toBe(1)
+})
+
+it('uses only Git commits through the frame, even on a backwards timestamp', () => {
+  const data = { origins: [], frames: [1, 4, 2].map(n => sample(n * day, ['A', 'B'])) }
+  const original = structure(data, items, slots)
+  const git = { 'project:a': [day, day + 4, day * 3, day * 4, day * 5] }
+  const { frames } = evolveHistory(data, original, git)
+  const growth = (id: string) => frames.map(f => f.items.find(n => n.id === id)?.evolution)
+  expect(growth('project:a')).toEqual([0, commitEvolution(4), commitEvolution(2)])
+  expect(growth('project:b')).toEqual([0, 1 / 6, Math.log2(3) / 6])
+  expect(original.frames.flatMap(f => f.items).every(n => n.evolution === undefined)).toBe(true)
 })

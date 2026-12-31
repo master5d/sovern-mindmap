@@ -3,7 +3,7 @@ import { defineConfig, loadEnv } from 'vite';
 import type { Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
-import { readFileSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { statSync, readFileSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { readArtifacts, readArtifactsWithDecisions, appendDecision } from './src/mcp/artifactInbox';
@@ -318,6 +318,8 @@ async function localLab(command: string, mode: string): Promise<Plugin[]> {
   const root = process.cwd();
   if (loadEnv(mode, root, 'SOVERN_LOCAL_LAB').SOVERN_LOCAL_LAB !== '1') return [];
   const url = pathToFileURL(resolve(root, 'lab-provider.local.mjs'));
+  // A Vite config restart reuses the Node process and its module cache.
+  url.searchParams.set('mtime', String(statSync(url).mtimeMs));
   const provider = (await import(url.href)).default;
   if (typeof provider !== 'function') throw new Error('Missing local Lab View provider');
   return [labControlPlugin(), provider(root)];

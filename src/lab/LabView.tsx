@@ -17,7 +17,10 @@ import { EyeOff, Eye, Orbit, Pause } from 'lucide-react'
 import { errorMessage, fileGraph, loadPython, type Lens } from '../depth/python'
 import { Breadcrumbs, DepthPanel } from '../depth/Panel'
 import { basename, category, dirname, expand, fetchTree, codeRoot, type Branch } from '../depth/tree'
-import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { Dynamics, EventDetails, useEvents } from '../depth/Dynamics'
+import { projectSignal } from '../depth/events'
+import { commitEvolution } from '../depth/evolution'
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { demo } from '../depth/demo'
 import {
   ArrowLeft,
@@ -144,11 +147,36 @@ function Atlas({ snapshot, onClose }: { snapshot: Snapshot; onClose: () => void 
     )
   }, [axis])
   const [showMarks, setShowMarks] = useState(true)
-  const graph = useMemo(() => scene(items, snapshot.edges, false, showMarks), [items, snapshot, showMarks])
   const [live, setLive] = useState(false)
   const activity = useLive(live, base)
   const [network, showNetwork] = useState(false)
   const [timeline, showTimeline] = useState(false)
+  const [dynamics, setDynamics] = useState(true)
+  const [agents, setAgents] = useState(true)
+  const { data: events, failed: eventsFailed } = useEvents(localLab, dynamics || agents || timeline, base)
+  const graph = useMemo(() => {
+    const points = !events || !dynamics ? items : items.map(n => {
+      const commits = events.git[n.id]
+      return commits?.length ? { ...n, evolution: commitEvolution(commits.length),
+        freshness: projectSignal(events, n.id).opacity } : n
+    })
+    return scene(points, snapshot.edges, false, showMarks)
+  }, [items, snapshot, showMarks, dynamics, events])
+  const [frame, setFrame] = useState([0, 0])
+  const [revision, setRevision] = useState([0, 0])
+  const [moment, seekMoment] = useState<number>()
+  const [commit, seekCommit] = useState<number>()
+  const onMoment = useCallback((index: number, total: number) => {
+    setFrame([index, total])
+    seekMoment(undefined)
+  }, [])
+  const onCommit = useCallback((index: number, total: number) => {
+    setRevision([index, total])
+    seekCommit(undefined)
+  }, [])
+  useEffect(() => {
+    if (!timeline) { onMoment(0, 0); onCommit(0, 0) }
+  }, [timeline, onMoment, onCommit])
   const [samples, setSamples] = useState<LiveData[]>([])
   const lastSample = useRef(0)
   useEffect(() => {
@@ -834,12 +862,32 @@ function Atlas({ snapshot, onClose }: { snapshot: Snapshot; onClose: () => void 
   }, [owner, snapshot])
   const state: LabControlState = {
     ...peers,
+    dynamics, agents, timeline, scale: camera.scale,
+    pillar: axis ? (axis.pillar + 1) as 1 | 2 | 3 : null,
+    moment: timeline && frame[0] || null, moments: timeline ? frame[1] : 0,
+    commit: timeline && revision[0] || null, commits: timeline ? revision[1] : 0,
     view: carpet ? 'carpet' : 'iso', marks: showMarks,
     project: owner?.id ?? null, focus: branch ? null : id || null,
     path: branch ? id || branch.dir : null,
   }
   async function applyCommand(command: LabCommand) {
     if (command.type === 'marks') return setShowMarks(command.enabled)
+    if (command.type === 'dynamics') return setDynamics(command.enabled)
+    if (command.type === 'agents') return setAgents(command.enabled)
+    if (command.type === 'timeline' && !network && snapshot.timestamp) {
+      stop()
+      setHover('')
+      showTimeline(command.enabled)
+      return
+    }
+    if (command.type === 'moment' && timeline && command.moment <= frame[1]) {
+      if (command.moment !== frame[0]) seekMoment(command.moment)
+      return
+    }
+    if (command.type === 'commit' && timeline && command.commit <= revision[1]) {
+      if (command.commit !== revision[0]) seekCommit(command.commit)
+      return
+    }
     if (timeline || network) {
       if (command.type !== 'back') throw Error('Close the active lens first')
       showNetwork(false)
@@ -851,6 +899,26 @@ function Atlas({ snapshot, onClose }: { snapshot: Snapshot; onClose: () => void 
       if ((command.view === 'carpet') !== carpet) changeLayout()
       return
     }
+    if (command.type === 'pillar') {
+      if (command.pillar === null) { if (axis) home(); return }
+      stop()
+      clear()
+      setMinimal(false)
+      setCarpet(true)
+      setBranch(null)
+      setExploration(null)
+      setLayer(-1)
+      select('')
+      setCamera(pan(carpetFit({ ...initial, tilt: 0 }, size.w - 300, size.h - 174), -Math.min(125, size.w * .24), 0))
+      setAxis({ pillar: command.pillar - 1, section: -1 })
+      return
+    }
+    if (command.type === 'zoom') {
+      stop()
+      setCamera(c => ({ ...c, scale: clamp(c.scale * (command.direction === 'in' ? 1.25 : .8), .08, 9) }))
+      return
+    }
+    if (command.type !== 'focus' && command.type !== 'open' && command.type !== 'follow') throw Error('Unavailable command')
     const key = command.type === 'focus' ? command.id : command.project
     const target = items.find(n => n.id === key)
     if (!target) throw Error('Unknown node')
@@ -1050,6 +1118,10 @@ function Atlas({ snapshot, onClose }: { snapshot: Snapshot; onClose: () => void 
             lastClick.current = { time: e.timeStamp, x: e.clientX, y: e.clientY, id: hits[0]?.id ?? '' }
           }}
         />
+        {!timeline && !network && !branch && progress === 1 && (layer < 0 || layer === 2) && (
+          <Dynamics data={events} items={items} edges={snapshot.edges} camera={camera} size={size}
+            marked={marked} selected={id} dynamics={dynamics} agents={agents} marks={showMarks} />
+        )}
         {activity && !branch && progress === 1 && (
           <LiveOverlay
             items={items}
@@ -1111,6 +1183,8 @@ function Atlas({ snapshot, onClose }: { snapshot: Snapshot; onClose: () => void 
           >
             <Info size={16} />
             {items.length} узлов
+            {(eventsFailed || (agents && events?.agents === null) || (dynamics && events && !Object.keys(events.git).length))
+              && <span className="signals-warning" title="Источник событий недоступен">!</span>}
           </button>
         </header>
         <nav>
@@ -1178,6 +1252,26 @@ function Atlas({ snapshot, onClose }: { snapshot: Snapshot; onClose: () => void 
             ) : info ? (
               <>
                 <h3>Данные карты</h3>
+                <button aria-pressed={dynamics} onClick={() => setDynamics(v => !v)}>
+                  Динамика Git · {dynamics ? 'вкл' : 'выкл'}
+                </button>
+                <button aria-pressed={agents} onClick={() => setAgents(v => !v)}>
+                  Агенты · {agents ? 'вкл' : 'выкл'}
+                </button>
+                {(dynamics || agents) && <div className="event-details">
+                  {eventsFailed ? 'Источник событий недоступен' : !events ? 'Загрузка событий…' :
+                    <>{localLab ? 'Локальные данные' : 'Синтетические события'}
+                      {dynamics && <div>Git · {Object.keys(events.git).length} из {base.filter(n => n.id.startsWith('project:')).length} проектов.
+                        Пульс — коммит за сутки. После суток знак бледнеет до 30-го дня. Пунктир — нет данных.</div>}
+                      {agents && <div>Агенты · {events.agents?.length ?? 'нет данных'}.
+                        Фиолетовый след — смена проекта сессией по существующей связи.</div>}
+                      {agents && Array.from(new Set(events.agents?.map(a => a.project))).map(key => {
+                        const node = items.find(n => n.id === key)
+                        return node && <button key={key} onClick={() => focus(node)}>{node.label} · {events.agents?.filter(a => a.project === key).length}</button>
+                      })}
+                    </>}
+                </div>}
+                <p>Малые цветные знаки у проектов — документированные привязки к Core Pillars.</p>
                 <button aria-pressed={showMarks} onClick={() => setShowMarks(v => !v)}>
                   Знаки проектов · {showMarks ? 'вкл' : 'выкл'}
                 </button>
@@ -1228,6 +1322,7 @@ function Atlas({ snapshot, onClose }: { snapshot: Snapshot; onClose: () => void 
                   </small>
                   <h3><ProjectMark id={selected.id} size={28} />{selected.label}</h3>
                   <p>{selected.source}</p>
+                  <EventDetails data={events} id={id} agents={agents} dynamics={dynamics} />
                   {carpet && <NodeBasis id={id} choose={chooseAxis} />}
                   {live && <LivePanel data={activity} items={items} selected={selected} visit={focus} />}
                   {selected.layer === 2 && (
@@ -1403,6 +1498,8 @@ function Atlas({ snapshot, onClose }: { snapshot: Snapshot; onClose: () => void 
       )}
       {timeline && (
         <Timeline
+          git={events?.git} initialProject={owner?.id}
+          moment={moment} onMoment={onMoment} commitMoment={commit} onCommitMoment={onCommit}
           current={items}
           carpet={carpet}
           startingCamera={camera}

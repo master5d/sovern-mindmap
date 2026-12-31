@@ -26,6 +26,14 @@ Before picking another change, check the latest workflow and any outstanding acc
   2. Place node properties and edit actions in one mobile panel. Tap Server, edit its name, tap Done and reload. Check that the eighth node and its name persist.
   3. Check the editor and Lab View at 390 × 844, 844 × 390 and 768 × 1024. Verify the carpet and map controls by touch. Retain the desktop save and outage timeline checks.
 
+## Living Dynamics and agent navigation
+
+- [x] v3.1 · Show recent Git activity, quiet projects, missing sources and observed transitions with reduced-motion support.
+- [x] v3.2 · Attach pillar motifs only to explicitly bound projects.
+- [x] v3.3 · Scrub a selected project's commits through the current historical frame.
+- [x] v3.4 · Show session counts, task categories and observed project switches.
+- [x] v3.5 · Extend external agent navigation to overlays, pillars, zoom and both history ranges.
+
 ## v3.0 · Living Ornament
 
 - [x] Compose the ISO and carpet borders from three pillar motifs and retain the draft distinction.
