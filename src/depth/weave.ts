@@ -1,3 +1,4 @@
+import { blossom, border } from './loom'
 import { clamp, origin, project, pan, type Point, type Camera, type Item } from '../lab/geometry'
 
 export function changeTilt(camera: Camera, tilt: number, anchor?: Point) {
@@ -107,28 +108,40 @@ export function tapestry(
     const p = project({ x: 0, y: 0, z: heights[level] }, camera)
     ctx.transform(sx, sy * tilt, -sy, sx * tilt, p.x, p.y)
   }
-  // One continuous braid per visible plane. Draw the three interlaced
-  // strands in native plane coordinates to keep their spacing under rotation.
+  // ISO retains the source layout. Frame its occupied planes with a quieter
+  // version of the carpet braid, without adding any clickable axes.
+  const carpet = items[0]?.carpet
   for (const level of levels) {
+    const flat = layer < 0 && levels.length === 1
+    const group = flat ? items : items.filter(n => n.layer === level)
+    if (!carpet && !group.length) continue
     ctx.save()
     plane(level)
+    let radius = 407
+    if (!carpet) {
+      const xs = group.map(n => n.x), ys = group.map(n => n.y)
+      const x = (Math.max(...xs) + Math.min(...xs)) / 2
+      const y = (Math.max(...ys) + Math.min(...ys)) / 2
+      ctx.translate(x, y)
+      radius = 50 + Math.max(58, ...group.map(n => Math.hypot(n.x - x, n.y - y)))
+    }
     for (let k = 0; k < 3; k++) {
-      ctx.globalAlpha =
-        fade * (pillar === k ? 0.95 : pillar >= 0 ? 0.13 : levels.length === 1 ? 0.72 : 0.4)
+      ctx.globalAlpha = fade * (!carpet ? 0.32 : pillar === k ? 0.95 : pillar >= 0 ? 0.13 : levels.length === 1 ? 0.72 : 0.4)
       ctx.strokeStyle = colors[k]
-      ctx.lineWidth = (pillar === k ? 1.6 : 0.85) / scale
+      ctx.lineWidth = (carpet && pillar === k ? 1.6 : 0.85) / scale
       ctx.beginPath()
-      for (let i = 0; i <= 384; i++) {
-        const a = (i * tau) / 384,
-          r = 407 + 9 * Math.cos(24 * a + (k * tau) / 3)
-        ctx.lineTo(r * Math.cos(a), r * Math.sin(a))
+      border(ctx, k, radius, angles[k], scale)
+      if (!carpet) {
+        const a = angles[k], d = radius * 1.1, r = radius * 0.067
+        blossom(ctx, k, d * Math.cos(a), d * Math.sin(a), r, a + tau / 4, r * scale)
       }
-      ctx.stroke()
-      ctx.beginPath()
-      for (let i = k; i < 72; i += 3) diamond(ctx, (i * tau) / 72, 426, 7, 10)
       ctx.stroke()
     }
     ctx.restore()
+  }
+  if (!carpet) {
+    ctx.restore()
+    return
   }
   // Facets surround actual nodes only. No lines bridging unrelated entities.
   for (let k = 0; k < 3; k++) {
@@ -151,16 +164,14 @@ export function tapestry(
   // A single open medallion, intentionally different from clickable glyphs.
   ctx.save()
   plane(layer < 0 ? 1 : layer)
-  ctx.globalAlpha = opacity * 0.78
-  ctx.lineWidth = 0.95 / scale
   for (let k = 0; k < 3; k++) {
+    const a = angles[k]
+    ctx.globalAlpha = fade * (pillar === k ? 1 : pillar >= 0 ? 0.23 : 0.85)
     ctx.strokeStyle = colors[k]
+    ctx.lineWidth = (pillar === k ? 1.55 : 1) / scale
     ctx.beginPath()
-    for (let i = k; i < 12; i += 3) {
-      const a = (i * tau) / 12
-      diamond(ctx, a, 53, 37, 12)
-      diamond(ctx, a, 53, 24, 7)
-    }
+    blossom(ctx, k, 42 * Math.cos(a), 42 * Math.sin(a), 44, a + tau / 4, 44 * scale)
+    diamond(ctx, a, 87, 10, 5)
     ctx.stroke()
   }
   ctx.restore()
@@ -187,11 +198,8 @@ export function tapestry(
       ctx.beginPath()
       ctx.arc(x, y, r + 2, 0, tau)
       ctx.fill()
-      const sides = [3, 4, 6][i]
       ctx.beginPath()
-      for (let j = 0; j < sides; j++)
-        ctx.lineTo(x + r * Math.sin((tau * j) / sides), y - r * Math.cos((tau * j) / sides))
-      ctx.closePath()
+      blossom(ctx, i, x, y, r, 0, r)
       ctx.stroke()
     }
     ctx.setLineDash([])

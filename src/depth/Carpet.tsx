@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef } from 'react'
 import type { Camera, Item } from '../lab/geometry'
+import { pillarPath } from './ornament'
 import { tapestry } from './weave'
 import { pillars } from './pillars'
 import './carpet.css'
@@ -41,7 +42,10 @@ export function PillarTabs({ axis, choose }: { axis: Axis | null; choose: (a: Ax
           aria-pressed={axis?.pillar === i}
           onClick={() => choose({ pillar: i, section: -1 })}
         >
-          <span aria-hidden="true">{['△', '◇', '⬡'][i]}</span>
+          <span aria-hidden="true"><svg width="17" height="17" viewBox="-10 -10 20 20">
+            <polygon points={pillarPath(i, 9).join(' ')} stroke="currentColor" strokeWidth="1.35"
+              fill="none" strokeDasharray={i === 2 ? '3 1' : undefined} />
+          </svg></span>
           {label}
           {i === 2 && <small>Draft</small>}
         </button>

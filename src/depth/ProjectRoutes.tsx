@@ -1,4 +1,4 @@
-import { ProjectMark } from './ProjectMark'
+import { ProjectMark, RouteMark } from './ProjectMark'
 import { useLayoutEffect, useRef } from 'react'
 import { evidencePath } from './evidence'
 import { type Explore, type Route, routeKey } from './routes'
@@ -126,7 +126,7 @@ export function ProjectRoutes({
                       ? i + 1
                       : (route.distance.get(mode === 'Impact' ? edge.to : edge.from) ?? 0) + 1}
                   </small>
-                  <span><ProjectMark id={edge.from} size={18} />{name(edge.from)} → <ProjectMark id={edge.to} size={18} />{name(edge.to)}</span>
+                  <span><ProjectMark id={edge.from} size={18} />{name(edge.from)} <RouteMark from={edge.from} to={edge.to} /> → <ProjectMark id={edge.to} size={18} />{name(edge.to)}</span>
                 </button>
                 {links
                   .filter((e) => e.kind !== 'mention' && routeKey(e) === routeKey(edge))

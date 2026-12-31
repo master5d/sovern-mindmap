@@ -26,9 +26,15 @@ Before picking another change, check the latest workflow and any outstanding acc
   2. Place node properties and edit actions in one mobile panel. Tap Server, edit its name, tap Done and reload. Check that the eighth node and its name persist.
   3. Check the editor and Lab View at 390 × 844, 844 × 390 and 768 × 1024. Verify the carpet and map controls by touch. Retain the desktop save and outage timeline checks.
 
+## v3.0 · Living Ornament
+
+- [x] Compose the ISO and carpet borders from three pillar motifs and retain the draft distinction.
+- [x] Derive nested folder and file fragments from the project rosette and combine both endpoints on dependency routes.
+- [x] Grow project marks using only recorded observation dates through the selected historical frame. Preserve identity and support scrubbing back.
+
 ## Lab View · project identity
 
 - [x] Preserve the project mark across projections, files, routes and recorded IDs. Test same-name files from two projects.
 - [x] Let an external agent navigate a specific local tab using CLI acknowledgements and Echo for voice input.
 - [x] Add the opt-in eight-trial recognition task and verify scoring with a deliberate error in Chrome and Camoufox.
-- [ ] Compare return errors and time with marks on and off in a user session. Keep the simpler display if marks do not help.
+- [ ] Deferred. Compare return errors and time with marks on and off in a user session. Keep the simpler display if marks do not help.

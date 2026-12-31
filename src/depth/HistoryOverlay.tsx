@@ -1,5 +1,6 @@
-import { useLayoutEffect, useRef } from 'react'
-import { drawGlyph } from '../lab/art'
+import { MarksEnabled } from './ProjectMark'
+import { useContext, useLayoutEffect, useRef } from 'react'
+import { paintItem } from '../lab/scene'
 import { clamp, project, type Camera, type Item } from '../lab/geometry'
 
 interface Props {
@@ -15,6 +16,7 @@ const duration = 360
 const turn = 2 * Math.PI
 
 export function HistoryOverlay({ camera, size, added, removed, moves, selected }: Props) {
+  const marks = useContext(MarksEnabled)
   const canvas = useRef<HTMLCanvasElement>(null)
   const start = useRef(0)
   // Orbiting, sizing or focusing can recreate arrays without changing the event.
@@ -107,7 +109,7 @@ export function HistoryOverlay({ camera, size, added, removed, moves, selected }
         ctx.save()
         ctx.translate(x, y)
         ctx.globalAlpha = n.id === selected ? 0.55 : 0.28
-        drawGlyph(ctx, n.glyph ?? n.id, n.layer, r, 2)
+        paintItem(ctx, n, r, marks)
         ctx.restore()
         ring(n, r + 3, grey, true)
         if (n.id === selected) {
@@ -135,7 +137,7 @@ export function HistoryOverlay({ camera, size, added, removed, moves, selected }
           ctx.arc(0, 0, r + 1, 0, turn)
           ctx.fillStyle = paper
           ctx.fill()
-          drawGlyph(ctx, n.glyph ?? n.id, n.layer, r * growth, 2)
+          paintItem(ctx, n, r * growth, marks)
           ctx.restore()
         }
         ring(n, r * growth + 3, blue)
@@ -146,7 +148,7 @@ export function HistoryOverlay({ camera, size, added, removed, moves, selected }
     }
     draw(performance.now())
     return () => cancelAnimationFrame(frame)
-  }, [camera, size, added, removed, moves, selected])
+  }, [camera, size, added, removed, moves, selected, marks])
 
   return (
     <canvas

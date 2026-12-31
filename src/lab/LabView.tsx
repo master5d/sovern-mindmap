@@ -1,4 +1,4 @@
-import { ProjectMark, MarksEnabled } from '../depth/ProjectMark'
+import { ProjectMark, RouteMark, MarksEnabled } from '../depth/ProjectMark'
 import { connectLabControl, type LabCommand, type LabControlState } from '../shared/labControl'
 import { NetworkLens } from '../depth/NetworkLens'
 import { Carpet, PillarPanel, PillarTabs, NodeBasis, type Axis } from '../depth/Carpet'
@@ -921,7 +921,7 @@ function Atlas({ snapshot, onClose }: { snapshot: Snapshot; onClose: () => void 
           if (e.key === '-') zoom(1 / 1.3)
         }}
       >
-        {carpet && !branch && (
+        {!branch && (
           <Carpet
             items={items}
             camera={camera}
@@ -1061,7 +1061,10 @@ function Atlas({ snapshot, onClose }: { snapshot: Snapshot; onClose: () => void 
           />
         )}
         {edgeHover && !minimal && edgeByKey.has(edgeHover) && (
-          <div className="edge-caption">{edgeName(edgeByKey.get(edgeHover)!)}</div>
+          <div className="edge-caption">
+            <RouteMark from={edgeByKey.get(edgeHover)!.from} to={edgeByKey.get(edgeHover)!.to} />
+            {edgeName(edgeByKey.get(edgeHover)!)}
+          </div>
         )}
         <header>
           <button onClick={onClose} title="К доске">

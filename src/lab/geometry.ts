@@ -6,6 +6,8 @@ export interface Entity {
   parent?: string
   targetHost?: string
   glyph?: string
+  evolution?: number
+  observedDays?: number
   external?: boolean
   source: string
 }

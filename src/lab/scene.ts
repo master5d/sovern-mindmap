@@ -1,4 +1,5 @@
-import { outline, seal } from '../depth/motif'
+import { braid, drawEvolution, fragment, rosette, strokePath } from '../depth/ornament'
+import { outline } from '../depth/motif'
 import { drawGlyph } from './art'
 import { clamp, project, type Camera, type Item, type Link, type Point } from './geometry'
 
@@ -57,6 +58,39 @@ function projectArrow(
   }
 }
 
+// The timeline overlay and the interactive canvas share a single glyph painter.
+export function paintItem(
+  g: CanvasRenderingContext2D, n: Item, radius: number, showMarks: boolean,
+  origin = showMarks && n.id.startsWith('project:') ? n.id : undefined, depth = false,
+) {
+  if (origin && (depth || radius >= 8)) {
+    // Keep the frame within the same sprite and hit radius. Far away, only
+    // the owner's silhouette is readable. The path returns on approach.
+    const points = outline(origin, radius)
+    g.beginPath()
+    for (const [x, y] of points) g.lineTo(x, y)
+    g.closePath()
+    g.lineJoin = 'round'
+    g.lineWidth = clamp(radius * 0.04, 1, 1.8)
+    g.strokeStyle = ink[3]
+    g.stroke()
+    if (radius >= 8) {
+      if (depth && n.glyph !== origin) {
+        const directory = n.layer === 2
+        const arc = fragment(origin, n.glyph ?? n.id, directory, radius)
+        g.strokeStyle = directory ? ink[0] : ink[1]
+        g.lineWidth = clamp(radius * .09, 1.4, 3)
+        g.lineCap = 'round'
+        strokePath(g, arc, false)
+        g.strokeStyle = ink[3]
+        g.lineWidth = 1
+      } else strokePath(g, rosette(origin, radius))
+    }
+    if (radius >= 12) drawGlyph(g, n.glyph ?? n.id, n.layer, radius * 0.36, 2)
+  } else drawGlyph(g, n.glyph ?? n.id, n.layer, radius, 2)
+  if (showMarks) drawEvolution(g, radius, n.evolution)
+}
+
 export function scene(items: Item[], edges: Link[], depth = false, showMarks = true, owner?: string) {
   const byId = new Map(items.map((n) => [n.id, n]))
   const carpet = !depth && items[0]?.carpet
@@ -99,25 +133,7 @@ export function scene(items: Item[], edges: Link[], depth = false, showMarks = t
     g.scale(dpr, dpr)
     const radius = size / 2 / dpr - 2
     const origin = showMarks ? (owner ?? n.folderMark ?? (!depth && n.id.startsWith('project:') ? n.id : undefined)) : undefined
-    if (origin && (depth || radius >= 12)) {
-      // Keep the frame within the same sprite and hit radius. Far away, only
-      // the owner's silhouette is readable. The path returns on approach.
-      const points = outline(origin, radius)
-      g.beginPath()
-      for (const [x, y] of points) g.lineTo(x, y)
-      g.closePath()
-      g.lineJoin = 'round'
-      g.lineWidth = clamp(radius * 0.04, 1, 1.8)
-      g.strokeStyle = ink[3]
-      g.stroke()
-      if (radius >= 12) {
-        g.beginPath()
-        for (const [x, y] of seal(origin, radius)) g.lineTo(x, y)
-        g.closePath()
-        g.stroke()
-      }
-      if (radius >= 8) drawGlyph(g, n.glyph ?? n.id, n.layer, radius * (radius >= 12 ? 0.39 : 0.62), 2)
-    } else drawGlyph(g, n.glyph ?? n.id, n.layer, radius, 2)
+    paintItem(g, n, radius, showMarks, origin, depth)
     cache.set(n.id, img)
     return img
   }
@@ -278,7 +294,31 @@ export function scene(items: Item[], edges: Link[], depth = false, showMarks = t
         if (kind === 'mention') ctx.setLineDash([2, 4])
         path(route, color, hot ? 2.8 : lit ? 1.5 : 0.78, growth, key)
         ctx.setLineDash([])
-        if (growth === 1) projectArrow(ctx, route.map(p), clamp(c.scale * 16, 4, 105) + 3, color)
+        if (growth === 1) {
+          const projected = route.map(p)
+          projectArrow(ctx, projected, clamp(c.scale * 16, 4, 105) + 3, color)
+          if (showMarks && key && from !== to && from.startsWith('project:') && to.startsWith('project:')
+              && (hot || lit || (!dim && c.scale >= .92))) {
+            // Stay on the existing route. Never add a hit target or cover an arrow.
+            const [span] = projected.slice(2, 5).map((q, j) => {
+              const next = projected[j + 3]
+              return { q, next, length: Math.hypot(next.x - q.x, next.y - q.y) }
+            }).sort((x, y) => y.length - x.length)
+            const radius = Math.min(hot || lit ? 14 : 9, span.length / 4)
+            if (radius >= 5) {
+              const { q, next } = span
+              ctx.save()
+              ctx.translate((q.x + next.x) / 2, (q.y + next.y) / 2)
+              ctx.rotate(Math.atan2(next.y - q.y, next.x - q.x))
+              ctx.lineWidth = hot || lit ? 1.6 : 1
+              braid(from, to, radius).forEach((strand, k) => {
+                ctx.strokeStyle = ink[k]
+                strokePath(ctx, strand)
+              })
+              ctx.restore()
+            }
+          }
+        }
         return
       }
       const x = a.x + (b.x - a.x) * (0.25 + 0.1 * (i % 6))

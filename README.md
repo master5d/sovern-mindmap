@@ -106,6 +106,16 @@ Run `npm run build:mcp` and start `node dist-mcp/mcp/server.js` over stdio from 
 
 AI generation in the development server expects an optional local gateway at `http://localhost:4000/v1` with the `fast-pool` alias. Prompts are sent only when you request generation. Keep credentials out of browser variables. Optional artifact previews may load third-party libraries from public CDNs. External feedback automation and mood analysis services are not bundled.
 
+## Living Ornament · v3.0
+
+Open Lab View and switch between ISO and the carpet. Three recurring shapes form the border and the central carpet motif. The third axis has a dashed draft symbol. The demo uses sample pillars. Only documented bindings in the pillar panel indicate a relationship.
+
+Zoom in on a project. Its ID fixes the outline and rosette. A folder takes a contiguous part of the parent pattern. A file carries the same fragment in red, with a separate path glyph at closer zoom. At small sizes the drawing drops detail without changing the hit area.
+
+Choose Dependencies or Impact to see both project rosettes woven together along a route. The arrow indicates direction. At overview scale, select the route or a project to reveal the combined symbol. Mentions do not establish dependencies.
+
+In Timeline the green arc records distinct UTC dates with evidence for that exact project ID. Each doubling adds a petal, up to six at 64 dates. Select the project for the exact count. Sparse observations tell you nothing about work between snapshots. Disable project marks in the information panel to hide these details.
+
 ## Local browser checks
 
 Run `npm run test:ui` with Google Chrome, Python Playwright and Camoufox installed locally. It builds the editor and a separate static demo. Each suite runs first in installed Chrome, verified over CDP, then in Camoufox (Firefox). Each launch uses an isolated profile. A failed suite makes the command fail even if another browser passes. Firefox skips the Chromium mobile emulation checks. The Chromium CI job runs separately.

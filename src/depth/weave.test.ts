@@ -1,5 +1,7 @@
 import { describe, it, expect, vi } from 'vitest'
 import { initial, project, type Item } from '../lab/geometry'
+import { blossom } from './loom'
+import { pillarPath } from './ornament'
 import { anchors, carpetFit, changeTilt, tapestry, weave } from './weave'
 
 it('keeps a focused file on screen across projection changes at high zoom', () => {
@@ -83,5 +85,46 @@ describe('Lab View carpet', () => {
       'ROADMAP · DRAFT',
     ])
     expect(arc.mock.calls.map(([x, y]) => [x, y])).toEqual(anchors(c, -1).map(({ x, y }) => [x, y]))
+  })
+})
+
+describe('Living Ornament', () => {
+  it.each([0, 1, 2])('retains pillar %i at every size and nests its own contour', (index) => {
+    const paths: number[][][] = []
+    const ctx = {
+      moveTo: (x: number, y: number) => paths.push([[x, y]]),
+      lineTo: (x: number, y: number) => paths[paths.length - 1].push([x, y]),
+      closePath: () => {},
+    } as unknown as CanvasRenderingContext2D
+    for (const [pixels, count] of [[4, 1], [10, 2], [30, 2 + [3, 4, 6][index]]]) {
+      paths.length = 0
+      blossom(ctx, index, 0, 0, 1, 0, pixels)
+      expect(paths).toHaveLength(count)
+      const expected = pillarPath(index, 1)
+      paths[0].forEach(([x, y], i) => {
+        expect(x).toBeCloseTo(expected[i][0])
+        expect(y).toBeCloseTo(expected[i][1])
+      })
+      for (const path of paths) expect(path).toHaveLength(expected.length)
+    }
+  })
+
+  it('frames occupied ISO planes without extra anchors, captions or changes to the layout', () => {
+    const canvas = document.createElement('canvas')
+    const stroke = vi.fn(), arc = vi.fn(), fillText = vi.fn(), save = vi.fn(), restore = vi.fn()
+    const ctx = new Proxy(
+      { canvas, stroke, arc, fillText, save, restore },
+      { get: (t, k) => Reflect.get(t, k) ?? (() => {}) },
+    ) as unknown as CanvasRenderingContext2D
+    const before = example.map(n => ({ ...n }))
+    tapestry(ctx, example, initial, 850, 610, 1, -1, -1, 1)
+    expect(stroke).toHaveBeenCalledTimes(9)
+    expect(arc).not.toHaveBeenCalled()
+    expect(fillText).not.toHaveBeenCalled()
+    expect(restore.mock.calls).toHaveLength(save.mock.calls.length)
+    expect(example).toEqual(before)
+    stroke.mockClear()
+    tapestry(ctx, example.slice(0, 1), initial, 850, 610, 1, 2, -1, 1)
+    expect(stroke).not.toHaveBeenCalled()
   })
 })

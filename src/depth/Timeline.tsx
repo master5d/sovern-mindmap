@@ -1,3 +1,4 @@
+import { evolveHistory } from './evolution'
 import { ProjectMark, MarksEnabled } from './ProjectMark'
 import { useContext } from 'react'
 import { Carpet } from './Carpet'
@@ -81,7 +82,7 @@ export function Timeline({
   }, [attempt])
   const history = useMemo(() => {
     if (!data) return { all: empty, frames: [] }
-    if (!machine) return structure(data, current, slots, carpet)
+    if (!machine) return evolveHistory(data, structure(data, current, slots, carpet))
     // Only registry revisions contain placement evidence. No present-day entities or targets.
     return structure(
       { origins: [], frames: data.frames.map((f) => ({ ...f, projects: [] })) },
@@ -250,7 +251,7 @@ export function Timeline({
         if (e.key === 'End') go(length - 1)
       }}
     >
-      {carpet && <Carpet items={nodes} camera={camera} size={size} />}
+      {(carpet || (!machine && nodes.length > 0)) && <Carpet items={nodes} camera={camera} size={size} />}
       <canvas
         ref={canvas}
         tabIndex={0}
@@ -392,6 +393,14 @@ export function Timeline({
                   ))}
                 </div>
                 {chosen && <strong><ProjectMark id={chosen.id} />{chosen.label}</strong>}
+                {marks && frame.coverage[2] && (
+                  <p>
+                    Узор растёт по числу дат наблюдения проекта (UTC) в истоках Git и реестре.
+                    {chosen?.observedDays
+                      ? ' У выбранного проекта — ' + chosen.observedDays + '.'
+                      : ''}
+                  </p>
+                )}
                 {frame.notes.map((note) => (
                   <p key={note}>{note}</p>
                 ))}

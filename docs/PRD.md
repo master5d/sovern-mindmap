@@ -16,6 +16,10 @@ A project carries a stable contour and rosette derived from its ID. The file ret
 
 Echo provides dictation to the external agent. The optional Windows adapter requests a reply from the existing Echo app. Local browser commands are confined to navigation, with explicit tab selection when ambiguous. Never forward microphone samples, credentials or transcripts to the canvas.
 
+## Living Ornament · v3.0
+
+Both projections share the three pillar profiles. Decoration must not create new edges or imply undocumented bindings. A project's rosette supplies nested directory fragments and file tags. A dependency uses both endpoint rosettes. Project history keeps the same identity while adding visible detail from distinct observation dates up to the displayed frame. Use recorded origins and registry membership only. Never infer changes from unrelated events, missing snapshots or similar names. See [visual semantics](../README.md#living-ornament--v30).
+
 ## Acceptance and maintenance
 
 On a change run the [checks](../README.md#build-and-test), including the browser save and reload scenario for storage changes. Reject a change if it introduces a failed check, silent write loss or a cross-board write. Stop the release until the failing case passes. Track follow-up work in the [backlog](../BACKLOG.md).
