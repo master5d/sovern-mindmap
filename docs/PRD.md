@@ -12,7 +12,7 @@ The hosted demo and packaged builds use sample data only. A local development se
 
 ## Lab View navigation
 
-A project carries a stable contour and rosette derived from its ID. The file retains its path-based glyph. Changing projection must preserve the selected file. Route endpoints and recorded project IDs use the same visual vocabulary. Historical identity must not be inferred from similarity. Marks can be disabled without changing hit targets. Compare returns to like-named files and track mistakes before drawing usability conclusions.
+A project carries a stable contour and rosette derived from its ID. The file retains its path-based glyph. Changing projection must preserve the selected file. Route endpoints and recorded project IDs use the same visual vocabulary. Historical identity must not be inferred from similarity. Marks can be disabled without changing hit targets. Compare returns to like-named files and track mistakes before drawing usability conclusions. The [return task](../README.md#local-browser-checks) uses synthetic projects and keeps results only in memory. Automated trials validate scoring only.
 
 Echo provides dictation to the external agent. The optional Windows adapter requests a reply from the existing Echo app. Local browser commands are confined to navigation, with explicit tab selection when ambiguous. Never forward microphone samples, credentials or transcripts to the canvas.
 

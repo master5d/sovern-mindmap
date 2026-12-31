@@ -17,7 +17,7 @@ import { EyeOff, Eye, Orbit, Pause } from 'lucide-react'
 import { errorMessage, fileGraph, loadPython, type Lens } from '../depth/python'
 import { Breadcrumbs, DepthPanel } from '../depth/Panel'
 import { basename, category, dirname, expand, fetchTree, codeRoot, type Branch } from '../depth/tree'
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { demo } from '../depth/demo'
 import {
   ArrowLeft,
@@ -61,7 +61,22 @@ function layout(snapshot: Snapshot) {
   }
   return arrange(snapshot.nodes, previous)
 }
+const ReturnStudy = lazy(() => import('./ReturnStudy'))
+
 export default function LabView({ onClose }: { onClose: () => void }) {
+  const [study, setStudy] = useState(() => new URLSearchParams(location.search).get('study') === 'marks')
+  if (study) return <Suspense fallback={null}>
+    <ReturnStudy close={() => {
+      const url = new URL(location.href)
+      url.searchParams.delete('study')
+      window.history.replaceState(window.history.state, '', url)
+      setStudy(false)
+    }} />
+  </Suspense>
+  return <MapView onClose={onClose} />
+}
+
+function MapView({ onClose }: { onClose: () => void }) {
   const [snapshot, setSnapshot] = useState<Snapshot | undefined>(() => localLab ? undefined : demo())
   const [failed, setFailed] = useState(false)
   const [attempt, retry] = useState(0)

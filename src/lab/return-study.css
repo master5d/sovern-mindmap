@@ -1,0 +1,36 @@
+.return-study {
+  height: 100dvh; overflow: auto; display: grid; padding: clamp(14px, 4vw, 52px);
+  background: radial-gradient(#dce3ef 1px, transparent 1px) 0 0/18px 18px, #f6f8fc;
+  color: #17243d; font: 15px/1.5 system-ui, sans-serif;
+}
+.return-study section {
+  width: min(100%, 640px); margin: auto; background: white; border: 1px solid #dbe4f0;
+  box-shadow: 0 12px 54px #19386d12; border-radius: 24px; padding: clamp(18px, 4vw, 42px);
+}
+.return-study header { display: flex; align-items: center; justify-content: space-between; font-size: 14px }
+.return-study button { cursor: pointer; color: #215bd9 }
+.return-study button:focus-visible { outline: 3px solid #2762ed; outline-offset: 2px }
+.return-study progress { display: block; width: 100%; height: 6px; background: #e2e9f6; border: 0; margin: 22px 0 32px; accent-color: #265deb }
+.return-study progress::-webkit-progress-bar { background: #e2e9f6 }
+.return-study progress::-webkit-progress-value { background: #265deb }
+.return-study progress::-moz-progress-bar { background: #265deb }
+.return-study small, .return-study footer, .return-study p { display: block; color: #586984 }
+.return-study h1 { font-size: clamp(22px, 4vw, 32px); font-weight: 650; letter-spacing: -.04em; margin: 4px 0 }
+.return-study footer { margin-top: 32px; font-size: 12px }
+.study-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 24px; margin-bottom: 71px }
+.study-grid button, .study-target {
+  border: 1px solid #ced9ed; border-radius: 14px; padding: 18px;
+  display: flex; align-items: center; gap: 10px; text-align: left; color: #17243d;
+}
+.study-grid button:hover { border-color: #265deb; background: #f6f9ff }
+.study-grid button:disabled { opacity: .4 }
+.study-target { margin: 24px 0 0; min-height: 176px; justify-content: center; background: #f6f9ff }
+.study-mark { width: 44px; height: 40px; color: #214a95; display: grid; place-content: center }
+.return-study .study-next { background: #215bd9; color: white; padding: 12px 18px; border-radius: 12px; display: block; margin: 24px auto 0 }
+.return-study table { width: 100%; font-size: clamp(11px, 2vw, 14px); margin: 18px 0; text-align: left }
+.return-study :is(th, td) { padding-block: 10px; border-bottom: 1px solid #dbe4f0 }
+@media (max-width: 500px) {
+  .study-target { min-height: 232px }
+  .study-grid button { flex-direction: column; padding: 10px 5px; gap: 2px }
+  .return-study header { font-size: 12px }
+}

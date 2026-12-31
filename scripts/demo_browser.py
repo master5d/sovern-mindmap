@@ -1,15 +1,17 @@
 from pathlib import Path
 from urllib.parse import urlsplit
 from playwright.sync_api import sync_playwright, expect
+from browser_engine import launch
 import argparse
 
 parser = argparse.ArgumentParser(description="Smoke-test the local Pages build or deployed demo")
 parser.add_argument("--live", action="store_true")
-parser.add_argument("--channel", default=None)
+parser.add_argument("--channel", help="Playwright Chromium channel (e.g. chrome) or camoufox")
+parser.add_argument("--dist", type=Path, default=Path("dist"))
 args = parser.parse_args()
 url='https://master5d.github.io/sovern-mindmap/'
 with sync_playwright() as w:
-    b=w.chromium.launch(channel=args.channel,headless=True)
+    b=launch(w, args.channel)
     p=b.new_page(viewport={"width":1440,"height":900},reduced_motion='reduce',service_workers='block')
     errors=[]
     p.on('pageerror',lambda e:errors.append(str(e)[:100]))
@@ -21,8 +23,8 @@ with sync_playwright() as w:
             errors.append(urlsplit(u).path)
             return route.abort()
         if args.live:return route.continue_()
-        path=Path('dist')/(urlsplit(u).path[len('/sovern-mindmap/'):] or 'index.html')
-        assert path.resolve().is_relative_to(Path('dist').resolve())
+        path=args.dist/(urlsplit(u).path[len('/sovern-mindmap/'):] or 'index.html')
+        assert path.resolve().is_relative_to(args.dist.resolve())
         route.fulfill(path=path)
     p.route("**/*",serve)
     def click(name):p.get_by_role('button',name=name,exact=True).click()
@@ -63,7 +65,11 @@ with sync_playwright() as w:
         p.locator('[data-revision="sample-4"]').click()
         expect(losses).to_have_count(2)
         print('Lab OK 3 -> 2')
-        for width, height in [(390, 844), (844, 390), (768, 1024)]:
+        touch_sizes = [(390, 844), (844, 390), (768, 1024)]
+        if b.browser_type.name != "chromium":
+            print("Touch skipped: Firefox does not support Playwright is_mobile emulation", flush=True)
+            touch_sizes = []
+        for width, height in touch_sizes:
             phone = b.new_page(viewport={"width": width, "height": height},
                                has_touch=True, is_mobile=True, reduced_motion="reduce",
                                service_workers="block")
@@ -98,6 +104,30 @@ with sync_playwright() as w:
             assert phone.evaluate("document.body.scrollWidth <= innerWidth")
             print(f"Touch {width}x{height}: save, reload, carpet, zoom and fit OK", flush=True)
             phone.close()
+        # Exercise scoring only. Automated timings are not usability measurements.
+        if not args.live:
+            p.goto(url + '?view=lab&study=marks')
+            seen = {True: [], False: []}
+            for i in range(8):
+                target = p.locator('.study-target strong').inner_text()
+                marked = bool(p.locator('.study-target svg').count())
+                seen[marked].append(target)
+                p.locator('.study-next').click()
+                choices = p.locator('.study-grid button')
+                expect(choices).to_have_count(4)
+                expect(p.locator('.study-grid svg')).to_have_count(4 if marked else 0)
+                if marked and len(seen[True]) == 1:
+                    choices.filter(has_not_text=target).first.click()
+                    expect(p.locator('.study-grid button:disabled')).to_have_count(1)
+                choices.filter(has_text=target).click()
+            assert len(set(seen[True])) == 4 and sorted(seen[True]) == sorted(seen[False])
+            rows = p.locator('.return-study tbody tr')
+            expect(rows.first).to_contain_text('1 / 4')
+            expect(rows.last).to_contain_text('0 / 4')
+            click('К карте ↗')
+            p.locator('.lab-stage canvas[tabindex]').wait_for()
+            assert 'study=' not in p.url
+            print('Return study: 8 trials, one deliberate error, scoring and exit OK')
         assert not errors
     finally:
         print('errors',errors[:5])

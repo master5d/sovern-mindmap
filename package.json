@@ -14,6 +14,7 @@
     "build:tunnel": "vite build -c vite.tunnel.config.ts",
     "preview": "vite preview",
     "test": "vitest run",
+    "test:ui": "npm run build && npm run build:demo -- --outDir logs/ui-demo && python scripts/ui_checks.py",
     "build:lab": "tauri build --debug --no-bundle",
     "tauri": "tauri"
   },

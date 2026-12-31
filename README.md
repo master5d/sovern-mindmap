@@ -106,6 +106,12 @@ Run `npm run build:mcp` and start `node dist-mcp/mcp/server.js` over stdio from 
 
 AI generation in the development server expects an optional local gateway at `http://localhost:4000/v1` with the `fast-pool` alias. Prompts are sent only when you request generation. Keep credentials out of browser variables. Optional artifact previews may load third-party libraries from public CDNs. External feedback automation and mood analysis services are not bundled.
 
+## Local browser checks
+
+Run `npm run test:ui` with Google Chrome, Python Playwright and Camoufox installed locally. It builds the editor and a separate static demo. Each suite runs first in installed Chrome, verified over CDP, then in Camoufox (Firefox). Each launch uses an isolated profile. A failed suite makes the command fail even if another browser passes. Firefox skips the Chromium mobile emulation checks. The Chromium CI job runs separately.
+
+For a short recognition test, open [the return task](http://localhost:1420/?view=lab&study=marks) on the running dev server. Remember the project and find its main.ts file among four candidates. Eight trials balance targets and positions. Each project appears with and without its mark. The result shows trials with a mistake, total misses and median time to a correct choice. Switching away during a search restarts that trial. Results stay in memory and disappear on reload. This measures recognition in a controlled task. It does not measure a full graph traversal.
+
 ## Build and test
 
 | Command | Result |
