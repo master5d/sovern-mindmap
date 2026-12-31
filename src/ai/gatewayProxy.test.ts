@@ -1,9 +1,26 @@
 // @vitest-environment node
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { SOVERN_AGENT } from './gatewayProxy';
 
 const VITE_CONFIG = '../../vite.config.ts';
-const viteConfig: unknown = (await import(/* @vite-ignore */ VITE_CONFIG)).default;
+const configure = (await import(/* @vite-ignore */ VITE_CONFIG)).default;
+const viteConfig: unknown = await configure({ command: 'serve', mode: 'test' });
+
+it('keeps local lab providers out of builds and previews even when opted in', async () => {
+  vi.stubEnv('SOVERN_LOCAL_LAB', '1');
+  try {
+    for (const env of [
+      { command: 'build', mode: 'development' },
+      { command: 'build', mode: 'demo' },
+      { command: 'serve', mode: 'development', isPreview: true },
+    ]) {
+      const config = await configure(env);
+      expect(config.plugins).toHaveLength((viteConfig as { plugins: unknown[] }).plugins.length);
+    }
+  } finally {
+    vi.unstubAllEnvs();
+  }
+});
 
 type Listener = (proxyReq: { setHeader(name: string, value: string): void }) => void;
 

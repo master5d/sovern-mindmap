@@ -1,3 +1,11 @@
+logs/
+.worktrees/
+.superpowers/
+.impeccable/
+_reference/
+decks/
+*.docx
+*.local.mjs
 node_modules/
 dist/
 dist-mcp/

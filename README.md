@@ -25,6 +25,12 @@ npm run dev
 
 Open [the editor](http://localhost:1420/) or [Lab View](http://localhost:1420/?view=lab). The interface includes English and Russian labels. No account or model is required to edit a map or run the simulation.
 
+## Optional local Lab View provider
+
+By default all installations use the example data below. To connect a trusted local data source, place your own `lab-provider.local.mjs` at the project root and set `SOVERN_LOCAL_LAB=1` in `.env.local`. Restart `npm run dev:lab`. The module runs as local code with your user permissions. Never install an untrusted provider.
+
+Its default export receives the project root and returns a Vite development plugin. Set the Vite define `import.meta.env.LOCAL_LAB` to `JSON.stringify('1')`, serve the [Snapshot](src/lab/geometry.ts) at `GET /api/lab-snapshot` on loopback only, and supply matching depth modules for history, code, infrastructure and activity. Require a same-origin request with `X-Lab-View: 1`. Keep private files outside public assets. Builds and preview skip the plugin. The hosted site always uses sample data.
+
 ## Try Lab View
 
 Lab View is a separate, read-only example with 24 fictional projects, 11 services and 10 machines. The six snapshots, metrics, sessions and code examples are simulated. The demo does not inspect your devices.
@@ -62,6 +68,7 @@ AI generation in the development server expects an optional local gateway at `ht
 | --- | --- |
 | `npm test` | Vitest checks |
 | `npm run build` | TypeScript check and web build in dist |
+| `node --test scripts/module-boundaries.test.mjs` | Check dependency boundaries and shared graph imports |
 | `npm run build:demo` | Static Pages build for /sovern-mindmap/ in dist |
 | `npm run build:tunnel` | Embeddable editor bundle |
 | `npm run tauri dev` | Desktop development with Rust and Tauri prerequisites |

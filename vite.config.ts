@@ -1,10 +1,10 @@
-import { defineConfig } from 'vite';
+import { defineConfig, loadEnv } from 'vite';
 import type { Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { readFileSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { readArtifacts, readArtifactsWithDecisions, appendDecision } from './src/mcp/artifactInbox';
 import { BodyTooLargeError, readBodyCapped } from './src/mcp/httpBody';
 import { handleVibeRequest, VIBE_BODY_LIMIT_BYTES } from './src/mcp/vibeCheck';
@@ -310,12 +310,27 @@ const serveArtifacts = (): Plugin => ({
   },
 });
 
-export default defineConfig({
-  plugins: [react(), tailwindcss(), serveBoard(), serveArtifacts()],
+// Only the loopback development server can load an explicitly enabled provider.
+// Neither preview nor a production build reads the local module.
+async function localLab(command: string, mode: string): Promise<Plugin[]> {
+  if (command !== 'serve' || mode !== 'development') return [];
+  const root = process.cwd();
+  if (loadEnv(mode, root, 'SOVERN_LOCAL_LAB').SOVERN_LOCAL_LAB !== '1') return [];
+  const url = pathToFileURL(resolve(root, 'lab-provider.local.mjs'));
+  const provider = (await import(url.href)).default;
+  if (typeof provider !== 'function') throw new Error('Missing local Lab View provider');
+  return [provider(root)];
+}
+
+export default defineConfig(async ({ command, mode, isPreview }) => ({
+  plugins: [...(isPreview ? [] : await localLab(command, mode)), react(), tailwindcss(), serveBoard(), serveArtifacts()],
   server: {
     port: 1420,
     strictPort: true,
     host: 'localhost',
+    fs: {
+      deny: ['.env', '.env.*', '*.{crt,pem}', '**/.git/**', '**/.sovern/**', resolve('logs').replaceAll('\\', '/') + '/**', '**/*.local.mjs'],
+    },
     watch: { ignored: ['**/src-tauri/target/**', '**/logs/**'] },
     proxy: {
       '/llm': {
@@ -334,4 +349,4 @@ export default defineConfig({
     minify: !process.env.TAURI_DEBUG ? 'esbuild' : false,
     sourcemap: !!process.env.TAURI_DEBUG,
   },
-});
+}));

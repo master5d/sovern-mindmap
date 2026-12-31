@@ -46,7 +46,8 @@ import {
 import { scene } from './scene'
 import './lab.css'
 
-const storageKey = 'mindmapping.lab.slots.1'
+const localLab = import.meta.env.DEV && import.meta.env.LOCAL_LAB === '1'
+const storageKey = localLab ? 'mindmapping.lab.slots.1' : 'mindmapping.lab.demo.slots.1'
 function layout(snapshot: Snapshot) {
   let previous: Record<string, number> = {}
   {
@@ -59,8 +60,44 @@ function layout(snapshot: Snapshot) {
   return arrange(snapshot.nodes, previous)
 }
 export default function LabView({ onClose }: { onClose: () => void }) {
-  const [snapshot] = useState(demo)
-  return <section className="lab" aria-label="Lab View"><Atlas snapshot={snapshot} onClose={onClose} /></section>
+  const [snapshot, setSnapshot] = useState<Snapshot | undefined>(() => localLab ? undefined : demo())
+  const [failed, setFailed] = useState(false)
+  const [attempt, retry] = useState(0)
+  useEffect(() => {
+    if (!localLab) return
+    const controller = new AbortController()
+    let active = true
+    const timeout = window.setTimeout(() => controller.abort(), 60000)
+    fetch('/api/lab-snapshot', {
+      cache: 'no-store', headers: { 'X-Lab-View': '1' }, signal: controller.signal,
+    }).then(async response => {
+      if (!response.ok) throw new Error('Snapshot unavailable')
+      const data = await response.json()
+      if (!Array.isArray(data?.nodes) || !Array.isArray(data.edges) || !Array.isArray(data.notes))
+        throw new Error('Invalid snapshot')
+      if (active) setSnapshot(data)
+    }).catch(() => {
+      if (active) setFailed(true)
+    }).finally(() => window.clearTimeout(timeout))
+    return () => {
+      active = false
+      window.clearTimeout(timeout)
+      controller.abort()
+    }
+  }, [attempt])
+  return (
+    <section className="lab" aria-label="Lab View">
+      {snapshot ? <Atlas snapshot={snapshot} onClose={onClose} /> : (
+        <div className="lab-loading">
+          {failed ? <>
+            Local snapshot unavailable
+            <button onClick={() => { setFailed(false); retry(n => n + 1) }}>Retry</button>
+          </> : 'Loading local snapshot…'}
+          <button onClick={onClose}>Back to board</button>
+        </div>
+      )}
+    </section>
+  )
 }
 
 type Frame = {
@@ -934,7 +971,7 @@ function Atlas({ snapshot, onClose }: { snapshot: Snapshot; onClose: () => void 
             <ArrowLeft size={17} />
           </button>
           <strong>
-            <Box size={19} /> Lab View · Demo
+            <Box size={19} /> Lab View · {localLab ? 'Local' : 'Demo'}
           </strong>
           {snapshot.timestamp ? (
             <button
@@ -943,7 +980,7 @@ function Atlas({ snapshot, onClose }: { snapshot: Snapshot; onClose: () => void 
               aria-pressed={live}
               onClick={() => setLive((v) => !v)}
             >
-              <i /> Demo Live{live ? ' · ' + liveTotal(activity) : ''}
+              <i /> {localLab ? 'Live' : 'Demo Live'}{live ? ' · ' + liveTotal(activity) : ''}
             </button>
           ) : (
             <b>DEMO</b>

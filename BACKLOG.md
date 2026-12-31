@@ -1,6 +1,15 @@
 # SOVERN MindMap
 
-The public snapshot covers the [product scope](docs/PRD.md). Release dates are open.
+This repository is the development home for MindMap. See the [product scope](docs/PRD.md). Release dates are open.
+
+## Current roadmap
+
+1. Reliability (v2.2) — keep Done, recovery and board switches covered by the production browser tests.
+2. Consistency (v2.3) — keep budget and date calculations consistent across editor and MCP.
+3. Quality (v2.4) — require a passing Linux workflow for web, browser and desktop checks. Record timings separately from functional assertions.
+4. Architecture (v2.5) — enforce the shared graph implementation and the lazy Lab View boundary with `node --test scripts/module-boundaries.test.mjs`.
+
+Before picking another change, check the latest workflow and any outstanding acceptance criteria above. Local provider data and operational tests stay outside this repository.
 
 ## Mobile demo
 

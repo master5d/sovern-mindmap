@@ -1,4 +1,4 @@
-# SOVERN MindMap public snapshot
+# SOVERN MindMap
 
 ## User and goal
 
@@ -8,7 +8,7 @@ A local user needs to explore a graph, edit a project and share a copy without d
 
 The same editable graph drives six views. User and review tabs persist separately. Edits must survive Done and reopening. A failed save must be visible and allow recovery. A delayed generation must never enter a different board. Each graph roll-up counts a reachable ID once per root.
 
-Lab View uses sample data only. Changing a scenario must not edit a user board. Browser and desktop storage are separate. Optional file integration uses MCP. Multi-user hosting, cloud sync and live infrastructure management are out of scope.
+The hosted demo and packaged builds use sample data only. A local development server may load an explicitly enabled, operator-provided Lab View source on loopback. A failed local load must stay visible without falling back to sample data. Changing a scenario must not edit a user board. Browser and desktop storage are separate. Optional file integration uses MCP. Multi-user hosting, cloud sync and live infrastructure management are out of scope.
 
 ## Acceptance and maintenance
 
