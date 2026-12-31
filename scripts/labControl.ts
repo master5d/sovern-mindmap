@@ -1,3 +1,4 @@
+import { metacodes, type MetaDimension } from '../src/shared/metacodes.ts';
 import { randomUUID } from 'node:crypto';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { Plugin } from 'vite';
@@ -18,9 +19,31 @@ const projectId = (value: unknown): value is string =>
 const recordId = (value: unknown): value is string =>
   typeof value === 'string' && /^[A-Za-z0-9][A-Za-z0-9_:.-]{0,127}$/.test(value);
 
+const isDimension = (key: unknown): key is MetaDimension =>
+  typeof key === 'string' && Object.prototype.hasOwnProperty.call(metacodes, key);
+const validValue = (dimension: MetaDimension, value: unknown): value is string =>
+  metacodes[dimension].some(candidate => candidate === value);
+
+function metacodeState({ lens, dimension, value, counts }: Partial<LabControlState>): Partial<LabControlState> {
+  if (dimension === 'off' && value === null) return { dimension, value };
+  if (!lens || !lenses.has(lens) || lens === 'off' || !isDimension(dimension)) return {};
+  if (value !== null && !validValue(dimension, value)) return {};
+  const state: Partial<LabControlState> = { dimension, value };
+  if (counts && typeof counts === 'object' && !Array.isArray(counts)) {
+    state.counts = Object.fromEntries(Object.entries(counts).filter(([key, count]) =>
+      validValue(dimension, key) && Number.isSafeInteger(count) && count >= 0));
+  }
+  return state;
+}
+
 function commandFrom(args: unknown): LabCommand | null {
   if (!Array.isArray(args)) return null;
   const [type, value, path] = args;
+  if (type === 'metacode') {
+    if (args.length === 2 && (value === 'off' || isDimension(value))) return { type, dimension: value };
+    if (args.length === 3 && isDimension(value) && validValue(value, path))
+      return { type, dimension: value, value: path };
+  }
   if (type === 'lens' && lenses.has(value)) {
     if (args.length === 2 && value !== 'impact') return { type, lens: value };
     if (args.length === 3 && value !== 'off' && projectId(path)) return { type, lens: value, project: path };
@@ -62,6 +85,7 @@ function sanitize(input: Partial<LabControlState>): LabControlState | null {
   if (!['carpet', 'iso'].includes(input?.view ?? '') || typeof input.marks !== 'boolean') return null;
   return {
     view: input.view!, marks: input.marks,
+    ...metacodeState(input),
     ...(input.lens && lenses.has(input.lens) && { lens: input.lens }),
     ...((input.lensProject === null || projectId(input.lensProject)) && { lensProject: input.lensProject }),
     ...((input.evidence === null || recordId(input.evidence)) && { evidence: input.evidence }),
@@ -94,6 +118,9 @@ function sanitize(input: Partial<LabControlState>): LabControlState | null {
 // rendered state against the snapshot at delivery, including for zoom.
 function confirmed(command: LabCommand, before: LabControlState, after: LabControlState) {
   switch (command.type) {
+    case 'metacode':
+      return after.dimension === command.dimension && after.value === (command.value ?? null)
+        && (command.dimension === 'off' || (before.lens === after.lens && before.lensProject === after.lensProject));
     case 'lens':
       return after.lens === command.lens && after.lensProject === (command.project ?? null);
     case 'evidence':
@@ -221,6 +248,8 @@ export function labControlHandler() {
       return send(409, { error: 'Select a node first' });
     if (command.type === 'depth' && command.depth === 'code' && !entry.state.path)
       return send(409, { error: 'Open a file first' });
+    if (command.type === 'metacode' && command.dimension !== 'off' && (!entry.state.lens || entry.state.lens === 'off'))
+      return send(409, { error: 'Activate a lens first' });
     if (command.type === 'compact' && (entry.state.view !== 'carpet' || !entry.state.carpetSaved
         || entry.state.carpetRevision === undefined || entry.state.timeline || entry.state.path))
       return send(409, { error: 'Open a saved carpet overview first' });

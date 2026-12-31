@@ -7,11 +7,11 @@ import { routes } from './routes'
 export type Fact = {
   id: string; project: string; kind: 'decision'|'task'|'note'|'research'|'intake'|'conflict'|'principle'|'dependency'|'change'
   source: string; title: string; excerpt: string; line?: number; related?: string[]
-  open?: boolean; pillar?: number; edge?: Link
+  labels?: string[]; draft?: boolean; open?: boolean; pillar?: number; edge?: Link
 }
 export type Knowledge = { records: Fact[]; gaps: string[] }
 export const sample: Knowledge = { gaps: [], records: [
-  { id:'demo-decision', kind:'decision', project:'project:library', title:'Общие типы в Atlas',
+  { id:'demo-decision', kind:'decision', labels:['decision','reference'], project:'project:library', title:'Общие типы в Atlas',
     source:'Library/main.ts', line:1, excerpt:'Library использует Atlas, чтобы хранить типы в одном месте.', related:['project:atlas'] },
   { id:'demo-task', kind:'task', open:true, project:'project:canvas', title:'Проверить масштабирование',
     source:'Canvas/BACKLOG.md', line:8, excerpt:'Сохранить позицию выбранного проекта при смене масштаба.' },
@@ -24,6 +24,8 @@ export function parseKnowledge(data: Knowledge): Knowledge {
     !Array.isArray(data.records) || !data.records.every(r =>
       r && ['decision','task','note','research','intake','conflict'].includes(r.kind) &&
       [r.id,r.project,r.title,r.source,r.excerpt].every(x => typeof x === 'string') &&
+      (r.labels === undefined || (Array.isArray(r.labels) && r.labels.length<=48 &&
+        r.labels.every(x=>typeof x==='string' && x.length<=48))) &&
       (!r.related || (Array.isArray(r.related) && r.related.every(x => typeof x === 'string'))) &&
       (r.line === undefined || Number.isSafeInteger(r.line)) &&
       (r.pillar === undefined || Number.isSafeInteger(r.pillar)))) throw Error('Invalid projection')
@@ -32,7 +34,7 @@ export function parseKnowledge(data: Knowledge): Knowledge {
 
 const bindings = pillars.flatMap((p,pillar) => p.sections.flatMap((s,i) =>
   s.bindings.flatMap((b,j): Fact[] => b.id.startsWith('project:') ? [{
-    id:'binding-'+pillar+'-'+i+'-'+j, project:b.id, kind:'principle', pillar,
+    id:'binding-'+pillar+'-'+i+'-'+j, project:b.id, kind:'principle', pillar, draft:/draft|черновик/i.test(p.status),
     title:s.title, source:b.source, excerpt:s.summary+' · '+b.reason+' · '+p.status,
   }] : [])))
 

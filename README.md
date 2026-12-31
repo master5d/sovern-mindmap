@@ -87,6 +87,30 @@ Check `coverage` before interpreting an empty result. A local provider may suppl
 
 For “show the architecture, then the code”, use `open PROJECT_ID`, `depth architecture` and `depth files`. Choose an indexed file with `open PROJECT_ID PATH` before `depth code`. The browser can show a short, read-only preview for supported files. Other files may have only a path. Use `depth context` for project background. The separate `zoom` command changes the map scale.
 
+### Semantic metacodes
+
+Select a project lens first. On the same tab, the agent can group records by one dimension, then restrict it to a single value.
+
+```sh
+node scripts/lab.mjs --tab TAB_ID lens context
+node scripts/lab.mjs --tab TAB_ID metacode role
+node scripts/lab.mjs --tab TAB_ID metacode role decision
+node scripts/lab.mjs --tab TAB_ID metacode evidence documented
+node scripts/lab.mjs --tab TAB_ID metacode off
+```
+
+Wait for `coverage` to leave `loading` with `state`. Check the selected tab, `dimension`, `value` and `counts`. Counts cover the current lens and scope before the value filter, including records beyond the first 100 IDs. Each new dimension replaces the previous filter. Turning it off keeps the lens and project. Changing lenses resets it.
+
+| Dimension | Example values |
+|---|---|
+| entity | note, project, event, task |
+| role | decision, idea, research, problem |
+| status | draft, open, specified, reported_working, unknown |
+| relation | depends_on, references, cites |
+| evidence | proposed, documented, direct, unknown |
+
+The [vocabulary](src/shared/metacodes.ts) includes reserved values. A recorded assertion of availability is documented evidence only. Git activity is a direct observation of commits. Neither verifies service health. No automatic runtime verification is performed. Counts reflect the available sample. In the browser, open the knowledge panel and use the metacode selector. Ring segments show the share of each code within the displayed records of a project. The project motif stays the same.
+
 ## Run locally
 
 Use Node.js 26 and npm. Clone the repository and start the development server.

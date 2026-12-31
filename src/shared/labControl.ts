@@ -1,9 +1,12 @@
 /// <reference types="vite/client" />
 
+import type { MetaDimension } from './metacodes';
+
 export type LabLens = 'context' | 'decisions' | 'tasks' | 'intake' | 'conflicts' | 'week' | 'impact' | 'off';
 export type LabDepth = 'context' | 'architecture' | 'files' | 'code';
 
 export type LabCommand =
+  | { type: 'metacode'; dimension: MetaDimension | 'off'; value?: string }
   | { type: 'lens'; lens: LabLens; project?: string }
   | { type: 'evidence'; record: string }
   | { type: 'depth'; depth: LabDepth }
@@ -23,6 +26,9 @@ export type LabCommand =
   | { type: 'zoom'; direction: 'in' | 'out' };
 
 export interface LabControlState {
+  dimension?: MetaDimension | 'off';
+  value?: string | null;
+  counts?: Record<string, number>;
   lens?: LabLens;
   lensProject?: string | null;
   evidence?: string | null;

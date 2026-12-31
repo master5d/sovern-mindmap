@@ -1,3 +1,4 @@
+import { resetFacet, sliceFacts, type Facet } from '../depth/semantics'
 import { KnowledgePanel, KnowledgeOverlay, useKnowledge } from '../depth/KnowledgePanel'
 import { projectFacts } from '../depth/knowledge'
 import { SourcePreview } from '../depth/SourcePreview'
@@ -355,8 +356,14 @@ function Atlas({ snapshot, onClose }: { snapshot: Snapshot; onClose: () => void 
   }
   const selected = items.find((n) => n.id === id)
   const knowledge = useKnowledge(localLab, inspecting && lens !== 'impact' && lens !== 'week')
-  const projection = useMemo(() => projectFacts(lens,scope,knowledge,snapshot.edges,eventsFailed ? null : events ?? undefined),
+  const [facet,setFacet] = useState<Facet>(resetFacet)
+  const rawFacts = useMemo(() => projectFacts(lens,scope,knowledge,snapshot.edges,eventsFailed ? null : events ?? undefined),
     [lens,scope,knowledge,snapshot,eventsFailed,events])
+  const projection = useMemo(()=>sliceFacts(rawFacts,facet),[rawFacts,facet])
+  function filterFacts(next:Facet) {
+    pickFact(null)
+    setFacet(next)
+  }
   const marked = inspecting ? projection.ids : axisMarked
   const links = snapshot.edges.filter((e) => e.from === id || e.to === id)
   const visible = (level: number) => items.filter((n) => level < 0 || n.layer === level)
@@ -421,6 +428,7 @@ function Atlas({ snapshot, onClose }: { snapshot: Snapshot; onClose: () => void 
       exploration?.mode === 'Trace' && !exploration.target ? undefined : route?.focus,
       branch ? undefined : highlight,
       marked,
+      facet.dimension !== 'off',
     )
     detail?.render(
       el.getContext('2d')!,
@@ -447,6 +455,7 @@ function Atlas({ snapshot, onClose }: { snapshot: Snapshot; onClose: () => void 
     exploration,
     highlight,
     marked,
+    facet.dimension,
     unfold,
   ])
 
@@ -522,6 +531,7 @@ function Atlas({ snapshot, onClose }: { snapshot: Snapshot; onClose: () => void 
     animation.current = requestAnimationFrame(tick)
   }
   function clear() {
+    setFacet(resetFacet)
     setLens('off')
     setScope(undefined)
     pickFact(null)
@@ -960,6 +970,7 @@ function Atlas({ snapshot, onClose }: { snapshot: Snapshot; onClose: () => void 
   }
   const state: LabControlState = {
     depth, lens, lensProject:scope ?? null, evidence,
+    ...facet, counts:projection.counts,
     coverage:projection.coverage, matches:[...projection.ids].slice(0,100),
     records:projection.records.slice(0,100).map(r=>r.id),
     ...peers,
@@ -995,6 +1006,10 @@ function Atlas({ snapshot, onClose }: { snapshot: Snapshot; onClose: () => void 
       showNetwork(false)
       showTimeline(false)
       return
+    }
+    if (command.type === 'metacode') {
+      if (!inspecting && command.dimension !== 'off') throw Error('Choose a lens first')
+      return filterFacts({dimension:command.dimension,value:command.value ?? null})
     }
     if (command.type === 'lens') return inspect(command.lens,command.project)
     if (command.type === 'depth') return goDepth(command.depth)
@@ -1239,7 +1254,7 @@ function Atlas({ snapshot, onClose }: { snapshot: Snapshot; onClose: () => void 
             marked={marked} selected={id} dynamics={dynamics} agents={agents} marks={showMarks} />
         )}
         {inspecting && !timeline && !network && !branch && progress === 1 &&
-          <KnowledgeOverlay records={projection.records} evidence={evidence} items={items} camera={camera} size={size} />}
+          <KnowledgeOverlay projection={projection} facet={facet} evidence={evidence} items={items} camera={camera} size={size} />}
         {activity && !branch && progress === 1 && (
           <LiveOverlay
             items={items}
@@ -1330,7 +1345,7 @@ function Atlas({ snapshot, onClose }: { snapshot: Snapshot; onClose: () => void 
               <X size={16} />
             </button>
             {inspecting && !query ? (
-              <KnowledgePanel key={lens+scope} lens={lens} scope={scope} projection={projection}
+              <KnowledgePanel key={[lens,scope,facet.dimension,facet.value].join()} facet={facet} filter={filterFacts} lens={lens} scope={scope} projection={projection}
                 local={localLab} evidence={evidence} pick={pickFact} change={inspect}
                 visit={key=>{const n=items.find(n=>n.id===key); if(n) focus(n)}}
                 open={r=>{if(r.edge) {clear(); void openEvidence(r.edge)}}} />

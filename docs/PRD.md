@@ -30,6 +30,10 @@ The external voice agent may switch layers, select a pillar, zoom, open Timeline
 
 Project placement persists per browser profile and origin. Ordinary insertions, removals, returning IDs and historical playback preserve existing positions within a projection. An explicit agent command can release missing carpet IDs and redistribute the current rings. Require a confirmed saved revision. Keep the evidence file and snapshot line attached to the original relation after layout changes. See [Spatial Memory](../README.md#spatial-memory--v36).
 
+## Semantic metacodes · v4.1
+
+The external agent and browser share a typed vocabulary for entity, role, status, relation and evidence. One projection at a time filters the current project lens. Report counts before filtering and preserve coverage, record IDs and source locators. Keep the original project motif and layout. Unbound terms cannot create graph edges. A specification, a report of operation and a runtime check must remain distinct. Missing status does not establish closure. Keep private validation excerpts outside the demo.
+
 ## Project lenses and semantic depth · v3.7–v4.0
 
 An external agent can scope a question to the lab or a single project, then show the evidence in the selected browser tab. Preserve the distinction between documented decisions, open tasks, pending intake and explicit conflicts with principles. Use existing pillar bindings and optional local context records. Expose incomplete coverage. A missing record cannot establish that no work remains. Use synthetic fixtures in the offline demo.

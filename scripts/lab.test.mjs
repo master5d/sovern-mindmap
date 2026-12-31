@@ -238,3 +238,52 @@ test('lens state exports only bounded identifiers and known coverage values', as
   assert.deepEqual((await cli('state')).tabs[0].state, { ...state, path: null, project: null, focus: null,
     records: records.slice(0, 100), matches: matches.slice(0, 100), coverage: 'partial' });
 });
+
+test('metacodes are scoped to a lens and accept only values of the requested dimension', async t => {
+  const { cli, poll, receive, state } = await sandbox(t);
+  const tab = randomUUID();
+  await poll(tab);
+  await assert.rejects(cli('metacode', 'role'), /Activate a lens/);
+  for (const args of [[], ['constructor'], ['__proto__'], ['role', 'project'], ['off', 'task'],
+    ['relation', 'cites', 'extra'], ['evidence', 'raw data'], ['status', 'toString']]) {
+    await assert.rejects(cli('metacode', ...args), /Invalid Lab View command/);
+  }
+  Object.assign(state, { lens: 'context', lensProject: 'project:demo' });
+  await poll(tab);
+  for (const [dimension, value] of [
+    ['entity'], ['entity', 'project'], ['role', 'claim'], ['status', 'draft'],
+    ['relation', 'depends_on'], ['evidence', 'documented'], ['off'],
+  ]) {
+    const done = value ? cli('metacode', dimension, value) : cli('metacode', dimension);
+    const { id, command } = await receive(tab);
+    assert.deepEqual(command, { type: 'metacode', dimension, ...(value && { value }) });
+    Object.assign(state, { dimension, value: value ?? null, counts: { [value ?? 'task']: 2 } });
+    await poll(tab, { ack: { id, ok: true } });
+    const result = (await done).state;
+    assert.equal(result.dimension, dimension);
+    assert.equal(result.value, value ?? null);
+    assert.deepEqual(result.counts, dimension === 'off' ? undefined : state.counts);
+  }
+  for (const change of [{ value: 'inferred' }, { lens: 'off' }, { lensProject: 'project:other' }]) {
+    const failed = assert.rejects(cli('metacode', 'evidence', 'direct'), /State did not confirm/);
+    const { id } = await receive(tab);
+    await poll(tab, { ack: { id, ok: true }, state: { ...state, dimension: 'evidence', value: 'direct', ...change } });
+    await failed;
+  }
+});
+
+test('metacode state drops foreign keys, unsafe counts and inactive projections', async t => {
+  const { cli, poll, state } = await sandbox(t);
+  const tab = randomUUID();
+  Object.assign(state, { lens: 'context', dimension: 'status', value: null, counts: {
+    open: 3, draft: 0, specified: -1, future: 0.1, closed: '3', unknown: Number.MAX_SAFE_INTEGER + 1,
+    claim: 1, 'private text': 5, constructor: 2,
+  } });
+  await poll(tab);
+  assert.deepEqual((await cli('state')).tabs[0].state.counts, { open: 3, draft: 0 });
+  for (const change of [{ dimension: '__proto__' }, { value: 'raw text' }, { lens: 'off' }]) {
+    await poll(tab, { state: { ...state, ...change } });
+    const result = (await cli('state')).tabs[0].state;
+    for (const key of ['counts', 'value', 'dimension']) assert.equal(key in result, false);
+  }
+});

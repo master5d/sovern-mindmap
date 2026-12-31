@@ -26,6 +26,11 @@ Before picking another change, check the latest workflow and any outstanding acc
   2. Place node properties and edit actions in one mobile panel. Tap Server, edit its name, tap Done and reload. Check that the eighth node and its name persist.
   3. Check the editor and Lab View at 390 × 844, 844 × 390 and 768 × 1024. Verify the carpet and map controls by touch. Retain the desktop save and outage timeline checks.
 
+## v4.1 · Semantic metacodes
+
+- [x] Group or filter lens records by five typed dimensions via CLI and the secondary browser controls.
+- [x] Preserve project marks, show distribution rings and check source attribution on a private sample.
+
 ## v3.7–v4.0 · Project lenses and semantic depth
 
 - [x] Show project context with documented pillar bindings, decisions, open tasks, pending intake and explicit principle conflicts. Distinguish incomplete coverage.

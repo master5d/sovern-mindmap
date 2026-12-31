@@ -152,6 +152,7 @@ export function scene(items: Item[], edges: Link[], depth = false, showMarks = t
     focusEdges?: ReadonlySet<string>,
     edgeHighlight?: string,
     marked?: ReadonlySet<string>,
+    rings = false,
   ) {
     segments.length = 0
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
@@ -382,7 +383,7 @@ export function scene(items: Item[], edges: Link[], depth = false, showMarks = t
       return
     }
     ctx.font = '11px Consolas, monospace'
-    const priority = (d: Dot) => (endpoints.has(d.node.id) ? 2 : Number(d.node.id === active))
+    const priority = (d: Dot) => rings && d.node.id===hovered ? 3 : (endpoints.has(d.node.id) ? 2 : Number(d.node.id === active))
     for (const { x, y, r, node } of [...dots].sort((a, b) => priority(b) - priority(a))) {
       if (marks && !marks.has(node.id)) continue
       const endpoint = endpoints.has(node.id)
@@ -397,12 +398,13 @@ export function scene(items: Item[], edges: Link[], depth = false, showMarks = t
         depth && !focus && node.label.length > 20 ? node.label.slice(0, 17) + '…' : node.label
       const width = ctx.measureText(label).width + 10
       const center = clamp(x - width / 2, -w / 2, w / 2 - width)
-      const candidates = [{ left: center, top: y + r + 7 }]
+      const radius = rings ? Math.max(r,17) : r
+      const candidates = [{ left: center, top: y + radius + 7 }]
       if (marks || filter || endpoint)
         candidates.push(
-          { left: center, top: y - r - 24 },
-          { left: x + r + 7, top: y - 8 },
-          { left: x - r - width - 7, top: y - 8 },
+          { left: center, top: y - radius - 24 },
+          { left: x + radius + 7, top: y - 8 },
+          { left: x - radius - width - 7, top: y - 8 },
         )
       const place = candidates.find(({ left, top }) => {
         if (
@@ -412,6 +414,8 @@ export function scene(items: Item[], edges: Link[], depth = false, showMarks = t
           return false
         if (boxes.some((b) => Math.abs(b.y - top) < 17 && left < b.x + b.w && left + width > b.x))
           return false
+        if (rings && node.id!==hovered && dots.some(d=>marks?.has(d.node.id) &&
+            d.x+20>left && d.x-20<left+width && d.y+20>top && d.y-20<top+17)) return false
         if ((!depth && !filter) || focus) return true
         return !dots.some(
           (d) =>

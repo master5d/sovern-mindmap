@@ -9,3 +9,9 @@
 .lab .lab-knowledge summary { cursor:pointer; color:#81531d }
 .lab .lab-knowledge [data-record] { display:block; padding:9px 4px; text-align:left; white-space:normal; border-bottom:1px solid #12596122 }
 .lab .lab-knowledge [data-record] small { display:block; color:#125961; margin-bottom:4px }
+
+.lab .meta-controls select { width:100%; color:inherit; border:1px solid #12596142; background:white; padding:6px; border-radius:5px; font:inherit; margin-bottom:6px }
+.lab .lab-knowledge .meta-tag { display:inline-block; font-size:12px; font-weight:600; white-space:normal }
+.lab .meta-tag::before { content:''; display:inline-block; width:7px; height:7px; border:2px solid currentColor; border-radius:50%; margin-right:4px }
+.lab .lab-knowledge button[aria-pressed=true] .meta-tag { color:white !important }
+.lab .meta-facts { margin:6px 0; font-size:12px }
