@@ -270,9 +270,9 @@ describe('canvasConverter sovern:mark (грейд достоверности, ш
     expect((back.edges[0].data as any)?.mark).toBe('open');
   });
 
-  describe('фикстура: llm-request-chain.canvas (пример данных)', () => {
+  describe('фикстура: llm-request-chain.json (пример данных)', () => {
     const fixture: JSONCanvas = JSON.parse(
-      readFileSync(fileURLToPath(new NodeURL('./fixtures/llm-request-chain.canvas', import.meta.url)), 'utf8'),
+      readFileSync(fileURLToPath(new NodeURL('./fixtures/llm-request-chain.json', import.meta.url)), 'utf8'),
     );
 
     it('фикстура несёт desops:derived — не нарисована руками', () => {

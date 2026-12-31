@@ -1,0 +1,192 @@
+{
+  "metadata": {
+    "desops:derived": "generator=example/chain"
+  },
+  "nodes": [
+    {
+      "id": "call",
+      "type": "text",
+      "x": 0,
+      "y": 50,
+      "width": 165,
+      "height": 50,
+      "text": "Call",
+      "metadata": {
+        "sovern:mark": "open"
+      }
+    },
+    {
+      "id": "gateway",
+      "type": "text",
+      "x": 180,
+      "y": 50,
+      "width": 165,
+      "height": 50,
+      "text": "Gateway",
+      "metadata": {
+        "sovern:mark": "open"
+      }
+    },
+    {
+      "id": "pool",
+      "type": "text",
+      "x": 360,
+      "y": 50,
+      "width": 165,
+      "height": 50,
+      "text": "Pool",
+      "metadata": {
+        "sovern:mark": "declared"
+      }
+    },
+    {
+      "id": "worker",
+      "type": "text",
+      "x": 540,
+      "y": 50,
+      "width": 165,
+      "height": 50,
+      "text": "Worker",
+      "metadata": {
+        "sovern:mark": "measured"
+      }
+    },
+    {
+      "id": "lookup",
+      "type": "text",
+      "x": 720,
+      "y": 50,
+      "width": 165,
+      "height": 50,
+      "text": "Lookup",
+      "metadata": {
+        "sovern:mark": "measured"
+      }
+    },
+    {
+      "id": "parse",
+      "type": "text",
+      "x": 900,
+      "y": 50,
+      "width": 165,
+      "height": 50,
+      "text": "Parse",
+      "metadata": {
+        "sovern:mark": "measured"
+      }
+    },
+    {
+      "id": "render",
+      "type": "text",
+      "x": 1080,
+      "y": 50,
+      "width": 165,
+      "height": 50,
+      "text": "Render",
+      "metadata": {
+        "sovern:mark": "measured"
+      }
+    },
+    {
+      "id": "verify",
+      "type": "text",
+      "x": 1260,
+      "y": 50,
+      "width": 165,
+      "height": 50,
+      "text": "Verify",
+      "metadata": {
+        "sovern:mark": "measured"
+      }
+    },
+    {
+      "id": "deliver",
+      "type": "text",
+      "x": 1440,
+      "y": 50,
+      "width": 165,
+      "height": 50,
+      "text": "Deliver",
+      "metadata": {
+        "sovern:mark": "measured"
+      }
+    },
+    {
+      "id": "retry",
+      "type": "text",
+      "x": 1620,
+      "y": 50,
+      "width": 165,
+      "height": 50,
+      "text": "Retry",
+      "metadata": {
+        "sovern:mark": "inferred"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "e0",
+      "fromNode": "call",
+      "toNode": "gateway",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "e1",
+      "fromNode": "gateway",
+      "toNode": "pool",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "e2",
+      "fromNode": "pool",
+      "toNode": "worker",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "e3",
+      "fromNode": "worker",
+      "toNode": "lookup",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "e4",
+      "fromNode": "lookup",
+      "toNode": "parse",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "e5",
+      "fromNode": "parse",
+      "toNode": "render",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "e6",
+      "fromNode": "render",
+      "toNode": "verify",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "e7",
+      "fromNode": "verify",
+      "toNode": "deliver",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "e8",
+      "fromNode": "deliver",
+      "toNode": "retry",
+      "fromSide": "right",
+      "toSide": "left"
+    }
+  ]
+}
