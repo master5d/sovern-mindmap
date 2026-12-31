@@ -1,5 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
-import { Boxes } from 'lucide-react';
+import { useAgentBoard } from './hooks/useAgentBoard';
+import './workspace.css';
+import { Boxes, Layers, AudioLines, SlidersHorizontal, MessageCircle } from 'lucide-react';
 import type React from 'react';
 import { useBoardSync } from './hooks/useBoardSync';
 import {
@@ -12,7 +14,7 @@ import {
   MarkerType,
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
-import { RefreshCcw, Save, FolderOpen, History, Zap, Grid2X2, Network, CalendarRange, Columns2, Workflow, ListTree, Rows3, Eye, EyeOff, ImageDown, GraduationCap, Code2, FileDown, Presentation, AlignLeft } from 'lucide-react';
+import { RefreshCcw, Save, FolderOpen, History, Grid2X2, Network, CalendarRange, Columns2, Workflow, ListTree, Rows3, Eye, EyeOff, ImageDown, GraduationCap, Code2, FileDown, Presentation, AlignLeft } from 'lucide-react';
 
 import { ThemeSwitcher } from './components/ThemeSwitcher';
 import { ReadingToggle } from './components/ReadingToggle';
@@ -108,6 +110,11 @@ function Flow() {
   const [startupFailed, setStartupFailed] = useState(false);
   const boardsReady = useWorkflowStore(s => s.boardsReady);
   const saveState = useAutosave();
+  const agent = useAgentBoard();
+  const shared = !!import.meta.env.AGENT_BOARD;
+  const [manual, setManual] = useState(false);
+  const [prompt, setPrompt] = useState(false);
+  const [panel, setPanel] = useState<'history' | 'examples' | null>(null);
 
   const [notice, setNotice] = useState<string | null>(null);
   const noticeTimer = useRef<number | undefined>(undefined);
@@ -180,7 +187,7 @@ function Flow() {
         const { boardLoaded } = await initBoardsFlow();
         if (!boardLoaded && !loaded) {
           // ни контента активного борда, ни board.canvas — fallback на example garden
-          console.log('[SOVERN] board.canvas недоступен и активный борд пуст — demo-граф');
+          console.log('[SOVRN] board.canvas недоступен и активный борд пуст — demo-граф');
           setNodes(demoNodes as unknown as Parameters<typeof setNodes>[0]);
           setEdges(demoEdges);
         }
@@ -289,6 +296,8 @@ function Flow() {
     return () => media.removeEventListener('change', update);
   }, []);
 
+  const chrome = !presentationMode && !learnMode;
+  const tools = chrome && (manual || compact);
   const addShapeAtCenter = (kind: ShapeKind) => {
     const center = screenToFlowPosition({ x: window.innerWidth / 2, y: window.innerHeight / 2 });
     addShapeNode(kind, center);
@@ -298,18 +307,53 @@ function Flow() {
     <>
     {/* Keep React Flow mounted and measured so its camera survives Lab View. */}
     {!labOpen && !boardsReady && <div className="absolute inset-0 z-50 grid place-items-center bg-canvas text-primary">
-      {startupFailed ? <div role="alert">Could not open local boards. <button onClick={()=>window.location.reload()}>Retry</button></div> : 'Opening boards…'}
+      {startupFailed || agent.offline ? <div role="alert">Could not open local boards. <button onClick={()=>window.location.reload()}>Retry</button></div> : 'Opening boards…'}
     </div>}
-    <div className={compact ? "compact-board" : undefined} inert={labOpen || !boardsReady} style={{ width: '100vw', height: '100vh', backgroundColor: 'var(--bg-canvas)', position: 'relative', visibility: labOpen ? 'hidden' : undefined }}>
-      {!compact && <EditModeBanner saveState={saveState} />}
-      {!presentationMode && !learnMode && import.meta.env.MODE !== 'demo' && <AiPromptBar notify={notify} />}
+    <div className={compact ? "compact-board" : chrome ? "workspace" : undefined} inert={labOpen || !boardsReady} style={{ width: '100vw', height: '100vh', backgroundColor: 'var(--bg-canvas)', position: 'relative', visibility: labOpen ? 'hidden' : undefined }}>
+      {!compact && chrome && <>
+        <header className="map-head">
+          <strong><Layers size={24}/> SOVRN</strong>
+          {shared ? <span className="agent-label">{agent.offline ? 'Disconnected' : 'Local CLI'}</span> : <TabBar pendingCount={pendingCount} />}
+          <select aria-label="View" value={viewMode} onChange={e => setViewMode(e.target.value as ViewMode)}>
+            {VIEW_BUTTONS.map(({ mode }) => <option key={mode} value={mode}>{mode}</option>)}
+          </select>
+          <ThemeSwitcher />
+          <button title="Manual controls" aria-pressed={manual} onClick={() => { setManual(!manual); setPrompt(false); setPanel(null); }}>
+            <SlidersHorizontal size={16}/> Manual
+          </button>
+          <button title="Lab View" disabled={exporting} onClick={() => setLabOpen(true)}><Boxes size={16}/> Lab View</button>
+        </header>
+        <footer className="map-foot">
+          {!agent.editing && !shared && <EditModeBanner saveState={saveState} dismissSelection />}
+          {agent.editing ? shared ? <>
+            <span role={agent.error ? 'alert' : 'status'}>{agent.error || 'Editing · live updates paused'}</span>
+            <button onClick={saveToFile}>Save copy</button>
+            <button disabled={agent.busy} onClick={agent.save}>Done</button>
+          </> : <EditModeBanner saveState={saveState} dismissSelection /> : <>
+            <AudioLines size={24}/>
+            <span role="status">{shared ? agent.offline ? 'Connection lost · retrying' : agent.events[0] : 'Local workspace · CLI disconnected'}</span>
+            {shared && <button aria-expanded={panel === 'history'} onClick={() => setPanel(panel === 'history' ? null : 'history')}><History size={16}/> Activity</button>}
+            <button aria-expanded={panel === 'examples'} onClick={() => setPanel(panel === 'examples' ? null : 'examples')}><MessageCircle size={16}/> Voice examples</button>
+          </>}
+        </footer>
+        {panel && !agent.editing && <aside className="map-pop">
+          <button style={{float:'right'}} aria-label="Close" onClick={() => setPanel(null)}>×</button>
+          {panel === 'history' ? <><b>Session activity</b>{agent.events.map((v,i) => <p key={i}>{v}</p>)}</> :
+            <><b>Speak to your agent</b>
+              <p>Use voice input in the agent. This page does not listen.</p>
+              {!shared && <p>Ask your agent to open a local .canvas file with SOVRN_AGENT_BOARD and the dev server.</p>}
+              <p>“Show the timeline.”</p><p>“Focus on the launch plan.”</p><p>“Mark the launch plan as done.”</p></>}
+        </aside>}
+      </>}
+      {tools && prompt && import.meta.env.MODE !== 'demo' && <AiPromptBar notify={notify} />}
       <ReactFlow
         nodes={renderNodes}
         edges={renderEdges}
         onNodesChange={learnMode || labOpen ? NOOP : onNodesChange}
         onEdgesChange={learnMode || labOpen ? NOOP : onEdgesChange}
-        onConnect={learnMode || labOpen ? NOOP : onConnect}
-        deleteKeyCode={labOpen ? null : 'Backspace'}
+        onConnect={learnMode || labOpen ? NOOP : c => { useWorkflowStore.getState().enterEditMode(); onConnect(c); }}
+        onNodeClick={(_, node) => useWorkflowStore.getState().setSelectedNode(node.id)}
+        deleteKeyCode={labOpen || shared ? null : 'Backspace'}
         panActivationKeyCode={labOpen ? null : 'Space'}
         onDragOver={onCanvasDragOver}
         onDrop={onCanvasDrop}
@@ -330,44 +374,18 @@ function Flow() {
       {viewMode === 'timeline' && <TimelineView />}
       {viewMode === 'outline' && <OutlineView notify={notify} />}
 
-      {/* Header — вне ReactFlow, виден во всех режимах (кроме presentation / learn) */}
-      {!presentationMode && !learnMode && (
-        <div className="board-brand absolute top-6 left-6 z-20 bg-surface/80 backdrop-blur-xl p-5 border border-edge rounded-2xl shadow-2xl">
-          <div className="flex items-center space-x-4">
-            <button
-              title="Lab View"
-              disabled={exporting}
-              onClick={() => setLabOpen(true)}
-              className="flex items-center gap-1.5 rounded-xl bg-hover px-3 py-2 text-xs font-semibold text-primary hover:text-accent disabled:opacity-40"
-            >
-              <Boxes size={16} aria-hidden="true" /> Lab View
-            </button>
-            <div className="w-5 h-5 bg-blue-600 rounded-full flex items-center justify-center relative">{/* nosemgrep */}
-              <div className="absolute inset-0 bg-blue-500 rounded-full animate-ping opacity-20" />{/* nosemgrep */}
-              <Zap size={12} className="text-white fill-white relative" />
-            </div>
-            <div>
-              <h1 className="text-base font-black uppercase tracking-tighter text-primary leading-none">SOVERN <span className="text-accent">Control Plane</span></h1>
-              <div className="mt-1.5 text-[10px] text-muted font-bold tracking-[0.2em] uppercase flex items-center">
-                {viewMode.toUpperCase()} Active
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Board tabs — под брендом; та же presentation/learn-гейтовка, что и тулбар.
-          pendingCount = живой счётчик артефактов без решения (артефакт-инбокс). */}
-      {!presentationMode && !learnMode && <TabBar pendingCount={pendingCount} />}
-
-      {/* Toolbar — вне ReactFlow, виден во всех режимах (кроме presentation / learn) */}
-      {!presentationMode && !learnMode && (
-        <div className="board-tools absolute bottom-6 right-6 z-20 bg-surface/90 backdrop-blur-md p-2.5 border border-edge rounded-2xl shadow-2xl flex space-x-3 items-center">
-          <ThemeSwitcher />
+      {compact && chrome && <>
+        <div className="board-brand absolute z-20"><div><button onClick={() => setLabOpen(true)}>Lab View</button></div></div>
+        <TabBar pendingCount={pendingCount} />
+      </>}
+      {tools && (
+        <div className="board-tools absolute bottom-6 right-6 z-20 bg-surface/90 p-2.5 border border-edge rounded-2xl shadow-2xl flex space-x-3 items-center">
+          {compact && <ThemeSwitcher />}
+          {import.meta.env.MODE !== 'demo' && <button title="Generate diagram" aria-pressed={prompt} onClick={() => setPrompt(!prompt)}>Generate</button>}
           <ReadingToggle />
           <TokenUpload notify={notify} />
           <div className="board-views flex space-x-1.5 px-2 border-r border-edge">
-            {VIEW_BUTTONS.map(({ mode, Icon, active }) => (
+            {compact && VIEW_BUTTONS.map(({ mode, Icon, active }) => (
               <button
                 key={mode}
                 onClick={() => setViewMode(mode)}
@@ -387,9 +405,9 @@ function Flow() {
             </button>
           </div>
           <div className="flex space-x-1.5 px-2 border-r border-edge">
-            <button onClick={loadFromFile} title="Load canvas" className="p-2.5 text-secondary hover:text-orange-400"><FolderOpen size={18} /></button>{/* nosemgrep */}
+            {!shared && <><button onClick={loadFromFile} title="Load canvas" className="p-2.5 text-secondary hover:text-orange-400"><FolderOpen size={18} /></button>{/* nosemgrep */}
             <button onClick={loadWorkspace} title="Open legacy workspace as a new board" className="p-2.5 text-secondary hover:text-accent"><History size={18} /></button>
-            <DrawioImportButton notify={notify} />
+            <DrawioImportButton notify={notify} /></>}
             <button onClick={saveToFile} title="Save canvas" className="p-2.5 text-secondary hover:text-accent"><Save size={18} /></button>
             <button onClick={onExport} disabled={exporting} title="Export PNG" className="p-2.5 text-secondary hover:text-accent disabled:opacity-40"><ImageDown size={18} /></button>
             {isCanvasView && (
@@ -404,12 +422,12 @@ function Flow() {
           </div>
           <button onClick={recalculate} className="flex items-center space-x-2 px-4 py-2.5 rounded-xl bg-hover text-secondary hover:bg-primary hover:text-canvas transition-all shadow-inner">{/* nosemgrep */}
             <RefreshCcw size={16} />
-            <span className="text-[11px] font-black tracking-widest uppercase text-xs">Sync</span>
+            <span className="text-[11px] font-black tracking-widest uppercase text-xs">Recalculate</span>
           </button>
         </div>
       )}
 
-      {viewMode === 'diagram' && !presentationMode && !learnMode && (
+      {viewMode === 'diagram' && tools && (
         <div className="absolute bottom-6 left-1/2 -translate-x-1/2 z-20 bg-surface/90 backdrop-blur-md p-2 border border-edge rounded-2xl shadow-2xl flex space-x-1.5">
           <button
             onClick={() => setDiagramLayout('tree')}
@@ -444,7 +462,7 @@ function Flow() {
         </button>
       )}
 
-      {viewMode === 'mindmap' && !presentationMode && !learnMode && <ShapeLibrary key={compact ? 'compact' : 'wide'} compact={compact} onPick={addShapeAtCenter} />}
+      {viewMode === 'mindmap' && tools && <ShapeLibrary key={compact ? 'compact' : 'wide'} compact={compact} onPick={addShapeAtCenter} />}
       {isCanvasView && hasAnyMark && !presentationMode && !learnMode && (
         <EvidenceMarkPanel
           nodes={nodes}
@@ -460,7 +478,7 @@ function Flow() {
           <EditModeBanner saveState={saveState} dismissSelection />
           {selectedNodeId && !learnMode && <NodeSidebar />}
         </div>
-      ) : selectedNodeId && !learnMode && <NodeSidebar />}
+      ) : selectedNodeId && (manual || agent.editing) && chrome && <NodeSidebar />}
       {learnMode && <LearnControls />}
       {notice && (
         <div className="absolute bottom-24 right-6 z-30 bg-surface border border-edge text-primary text-xs px-4 py-2.5 rounded-xl shadow-2xl">

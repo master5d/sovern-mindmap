@@ -26,7 +26,7 @@ function sendBodyError(
 }
 
 const { paths: BOARD_PATHS, note: BOARD_NOTE } = resolveBoardPaths();
-if (BOARD_NOTE) console.warn(`[SOVERN] ${BOARD_NOTE}`);
+if (BOARD_NOTE) console.warn(`[SOVRN] ${BOARD_NOTE}`);
 
 const EXPORT_ROOT = resolve('.sovern', 'exports');
 const TOKENS_CSS_PATH = resolve('src', 'theme', 'tokens.css');
@@ -322,14 +322,20 @@ async function localLab(command: string, mode: string): Promise<Plugin[]> {
   return [provider(root)];
 }
 
-export default defineConfig(async ({ command, mode, isPreview }) => ({
-  plugins: [...(isPreview ? [] : await localLab(command, mode)), react(), tailwindcss(), serveBoard(), serveArtifacts()],
+import { agentBoardPlugin } from './scripts/agentBoard';
+const agentPath = process.env.SOVRN_AGENT_BOARD;
+
+export default defineConfig(async ({ command, mode, isPreview }): Promise<import('vite').UserConfig> => ({
+  define: { 'import.meta.env.AGENT_BOARD': !!agentPath && !isPreview && command === 'serve' && mode !== 'demo' },
+  plugins: [...(isPreview ? [] : await localLab(command, mode)), react(), tailwindcss(),
+    ...(agentPath && !isPreview && command === 'serve' && mode !== 'demo'
+      ? [agentBoardPlugin(agentPath)] : [serveBoard(), serveArtifacts()])],
   server: {
     port: 1420,
     strictPort: true,
     host: 'localhost',
     fs: {
-      deny: ['.env', '.env.*', '*.{crt,pem}', '**/.git/**', '**/.sovern/**', resolve('logs').replaceAll('\\', '/') + '/**', '**/*.local.mjs'],
+      deny: ['**/*.canvas', '**/*.canvas.*', '.env', '.env.*', '*.{crt,pem}', '**/.git/**', '**/.sovern/**', resolve('logs').replaceAll('\\', '/') + '/**', '**/*.local.mjs'],
     },
     watch: { ignored: ['**/src-tauri/target/**', '**/logs/**'] },
     proxy: {

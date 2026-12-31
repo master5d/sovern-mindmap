@@ -10,7 +10,7 @@ export function canCloseBoard(board: BoardMeta, boards: BoardMeta[]): boolean {
 }
 
 /**
- * Board tabs (Canvas Project Tabs). Sits top-left under the SOVERN brand plate;
+ * Board tabs (Canvas Project Tabs). Sits top-left under the SOVRN brand plate;
  * hidden in presentation/learn mode by the caller (same gating as the toolbar).
  * `pendingCount` — artifacts awaiting a decision, badged on the review tab
  * (wired by the artifact-inbox retarget; the App passes 0 until then).
@@ -78,7 +78,7 @@ export function TabBar({ pendingCount }: { pendingCount: number }) {
     <div
       role="tablist"
       aria-label="Boards"
-      // top row, right of the SOVERN brand plate (brand ≈416px wide; left-6 + 28rem clears it).
+      // top row, right of the SOVRN brand plate (brand ≈416px wide; left-6 + 28rem clears it).
       // NOT top-left below the brand: the vertically-centered ShapeLibrary rides up under it
       // on short viewports and intercepts clicks.
       className="absolute top-6 left-[28rem] z-20 flex items-center gap-1 bg-surface/80 backdrop-blur-xl p-1.5 border border-edge rounded-2xl shadow-2xl max-w-[45vw] overflow-x-auto"

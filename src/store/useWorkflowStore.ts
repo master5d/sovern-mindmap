@@ -218,6 +218,7 @@ export const useWorkflowStore = create<WorkflowState>()(
   },
   setSelectedNode: (id) => set({ selectedNodeId: id }),
   updateNodeData: (id, dataUpdate) => {
+    get().enterEditMode();
     set({
       nodes: get().nodes.map((node) =>
         node.id === id ? { ...node, data: { ...node.data, ...dataUpdate } } : node

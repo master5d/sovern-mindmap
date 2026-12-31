@@ -1,5 +1,5 @@
 import { useWorkflowStore } from '../store/useWorkflowStore';
-import { X, Save, Trash2, Calendar, DollarSign, Target, Zap } from 'lucide-react';
+import { X, Calendar, DollarSign, Target, Zap } from 'lucide-react';
 import { ShapePicker } from './ShapePicker';
 
 export const NodeSidebar = () => {
@@ -12,7 +12,7 @@ export const NodeSidebar = () => {
   const handleChange = (field: string, value: any) => {
     updateNodeData(selectedNodeId!, { [field]: value });
     // fb_-тикеты: статус персистится в feedback.jsonl через dev-middleware
-    if (import.meta.env.MODE !== 'demo' && field === 'status' && selectedNodeId!.startsWith('fb_')) {
+    if (!import.meta.env.AGENT_BOARD && import.meta.env.MODE !== 'demo' && field === 'status' && selectedNodeId!.startsWith('fb_')) {
       fetch('/api/feedback/status', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -72,7 +72,7 @@ export const NodeSidebar = () => {
               onChange={(e) => handleChange('layer', e.target.value)}
               className="w-full bg-surface-2 border border-edge rounded-xl px-3 py-2.5 text-xs text-primary focus:outline-none focus:border-accent transition-colors"
             >
-              <optgroup label="SOVERN">
+              <optgroup label="SOVRN">
                 <option value="human">Human</option>
                 <option value="boss">Boss</option>
                 <option value="skills">Skills</option>
@@ -188,18 +188,6 @@ export const NodeSidebar = () => {
         </div>
       </div>
 
-      {/* Footer */}
-      <div className="p-5 border-t border-edge bg-surface/50 flex space-x-3">
-        <button
-          onClick={() => setSelectedNode(null)}
-          className="flex-1 bg-accent hover:bg-accent/90 text-white font-bold text-[11px] uppercase tracking-widest py-3 rounded-xl transition-colors shadow-lg shadow-accent/20 flex items-center justify-center"
-        >
-          <Save size={14} className="mr-2" /> Save Node
-        </button>
-        <button className="p-3 bg-hover hover:bg-danger/10 text-secondary hover:text-danger rounded-xl transition-colors">
-          <Trash2 size={18} />
-        </button>
-      </div>
     </div>
   );
 };

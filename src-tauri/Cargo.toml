@@ -1,8 +1,8 @@
 [package]
 name = "sovern-mindmap"
 version = "0.1.0"
-description = "SOVERN MindMap"
-authors = ["SOVERN MindMap contributors"]
+description = "SOVRN MindMap"
+authors = ["SOVRN MindMap contributors"]
 edition = "2021"
 license = "Apache-2.0"
 

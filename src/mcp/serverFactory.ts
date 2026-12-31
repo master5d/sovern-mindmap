@@ -15,7 +15,7 @@ import {
 const TOOLS: Tool[] = [
   {
     name: "read_graph",
-    description: "Get the full SOVERN mindmap in JSON Canvas format",
+    description: "Get the full SOVRN mindmap in JSON Canvas format",
     inputSchema: { type: "object", properties: {} },
   },
   {
@@ -37,7 +37,7 @@ const TOOLS: Tool[] = [
       properties: {
         parent_id: { type: "string", description: "Parent node ID (optional)" },
         label: { type: "string", description: "Title of the node" },
-        layer: { type: "string", enum: [...SOVERN_LAYERS], description: "SOVERN layer — exactly one of the enum values (English), even if the user writes in another language" },
+        layer: { type: "string", enum: [...SOVERN_LAYERS], description: "SOVRN layer — exactly one of the enum values (English), even if the user writes in another language" },
         status: { type: "string", enum: [...SOVERN_STATUSES], description: "Initial status (default idle)" },
         budget: { type: "number", description: "Optional budget value" },
       },

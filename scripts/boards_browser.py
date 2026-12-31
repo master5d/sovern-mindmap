@@ -39,6 +39,7 @@ def check(browser):
     done = page.get_by_role("button", name="Done", exact=True)
     nodes = page.locator(".react-flow__node")
     expect(a).to_be_visible()
+    page.get_by_title("Manual controls").click()
     shape.click()
     done.click()
     expect(done).to_have_count(0)
@@ -55,6 +56,7 @@ def check(browser):
         return write.call(this,k,v)
       }
     }""")
+    page.get_by_title("Manual controls").click()
     shape.click()
     alert = page.get_by_role("alert")
     expect(alert).to_contain_text("not saved")
@@ -83,6 +85,8 @@ def check(browser):
         })))}) : real(url,...args)
     }""")
     prompt = page.locator('input[placeholder^="Describe"]')
+    page.get_by_title("Manual controls").click()
+    page.get_by_title("Generate diagram").click()
     prompt.fill("test")
     prompt.press("Enter")
     page.wait_for_function("!!window.reply")
@@ -109,6 +113,7 @@ def check(browser):
     page.evaluate("()=>window.release()")
     page.evaluate('''localStorage.setItem('sovern-workspace',JSON.stringify({
         nodes:[{id:'legacy',type:'text',x:0,y:0,width:130,height:70,text:'Recovery'}],edges:[]}))''')
+    page.get_by_title("Manual controls").click()
     page.get_by_title("Open legacy workspace as a new board").click()
     expect(page.get_by_role("tab", name="Recovered workspace")).to_have_attribute("aria-selected", "true")
     expect(nodes).to_have_count(1)

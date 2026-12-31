@@ -37,8 +37,7 @@ const writeFile = async (relative: string, content: string): Promise<void> => {
   const { writeTextFile, mkdir } = await import('@tauri-apps/plugin-fs');
   const parts = relative.split('/');
   const dir = parts.length > 1 ? await join(await appDataDir(), ...parts.slice(0, -1)) : await appDataDir();
-  if (parts.length > 1) await mkdir(dir, { recursive: true });
-  else await mkdir(dir, { recursive: true }).catch(() => {});
+  await mkdir(dir, { recursive: true });
   await writeTextFile(await join(dir, parts[parts.length - 1]), content);
 };
 

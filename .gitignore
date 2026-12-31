@@ -23,3 +23,6 @@ __pycache__/
 src-tauri/target/
 src-tauri/gen/
 *.tsbuildinfo
+
+*.canvas.undo.json
+*.canvas.view.json

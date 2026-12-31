@@ -58,7 +58,7 @@ export const usePersistence = () => {
 
   const loadFromFile = async () => {
     if (!isTauri()) {
-      alert('Loading files is only available in the SOVERN Desktop App.');
+      alert('Loading files is only available in the SOVRN Desktop App.');
       return;
     }
 

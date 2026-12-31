@@ -30,6 +30,7 @@ with sync_playwright() as w:
         assert p.goto(url).status==200
         nodes=p.locator('.react-flow__node')
         expect(nodes).to_have_count(7)
+        p.get_by_title("Manual controls").click()
         p.locator('button[aria-label="server"]').click()
         click('Done')
         expect(nodes).to_have_count(8)

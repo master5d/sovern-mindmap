@@ -28,7 +28,7 @@ export function resolveBoardPath(): string {
 
   const { paths, note } = resolveBoardPaths();
   if (note) {
-    console.warn(`[SOVERN] ${note}`);
+    console.warn(`[SOVRN] ${note}`);
   }
   const index = readBoardIndex(paths);
   const writable = index.find((b) => b.writable);
@@ -37,19 +37,19 @@ export function resolveBoardPath(): string {
   const readable = index.find((b) => !b.error);
   if (readable) {
     console.warn(
-      `[SOVERN] среди живых бордов нет ни одного пишущего (нет scripts/fb.mjs рядом); беру первый читаемый: ${readable.path}`,
+      `[SOVRN] среди живых бордов нет ни одного пишущего (нет scripts/fb.mjs рядом); беру первый читаемый: ${readable.path}`,
     );
     return readable.path;
   }
 
   const first = index[0];
   console.warn(
-    `[SOVERN] среди живых бордов нет ни одного пишущего, и выбранный борд не читается: ${first?.error ?? 'нет бордов'} (${first?.path ?? DEFAULT_BOARD_PATH})`,
+    `[SOVRN] среди живых бордов нет ни одного пишущего, и выбранный борд не читается: ${first?.error ?? 'нет бордов'} (${first?.path ?? DEFAULT_BOARD_PATH})`,
   );
   return first?.path ?? DEFAULT_BOARD_PATH;
 }
 
-function assertCanvasShape(parsed: unknown, path: string): asserts parsed is JSONCanvas {
+export function assertCanvasShape(parsed: unknown, path: string): asserts parsed is JSONCanvas {
   const c = parsed as JSONCanvas;
   if (!Array.isArray(c?.nodes) || !Array.isArray(c?.edges)) {
     throw new Error(`${path}: not a JSON Canvas file (expected {"nodes":[...],"edges":[...]})`);
@@ -125,39 +125,45 @@ export class CanvasFileStore {
 
   read(): JSONCanvas {
     if (!existsSync(this.path)) return { nodes: [], edges: [] };
+    return this.snapshot().canvas;
+  }
+
+  snapshot(): { canvas: JSONCanvas; raw: string } {
     let parsed: unknown;
+    let raw: string;
     try {
-      parsed = JSON.parse(readFileSync(this.path, 'utf8'));
+      raw = readFileSync(this.path, 'utf8');
+      parsed = JSON.parse(raw);
     } catch (e) {
       throw new Error(`${this.path}: unreadable JSON Canvas: ${(e as Error).message}`);
     }
     assertCanvasShape(parsed, this.path);
-    return parsed;
+    return { canvas: parsed, raw };
   }
 
   mutate<T>(fn: (canvas: JSONCanvas) => T): T {
     return withFileLock(this.path, () => {
       const canvas = this.read();
       const result = fn(canvas);
-      this.writeAtomic(canvas);
+      writeTextAtomic(this.path, JSON.stringify(canvas, null, 2) + '\n');
       return result;
     }, this.lockOpts);
   }
+}
 
-  private writeAtomic(canvas: JSONCanvas): void {
-    mkdirSync(dirname(this.path), { recursive: true });
-    const tmp = `${this.path}.${process.pid}-${randomUUID().slice(0, 8)}.tmp`;
+export function writeTextAtomic(path: string, raw: string, mode?: number): void {
+  mkdirSync(dirname(path), { recursive: true });
+  const tmp = `${path}.${process.pid}-${randomUUID().slice(0, 8)}.tmp`;
+  try {
+    writeFileSync(tmp, raw, { encoding: 'utf8', flag: 'wx', mode: mode ?? (existsSync(path) ? statSync(path).mode & 0o777 : 0o600) });
+    renameSync(tmp, path);
+  } catch (e) {
     try {
-      writeFileSync(tmp, JSON.stringify(canvas, null, 2) + '\n', 'utf8');
-      renameSync(tmp, this.path);
-    } catch (e) {
-      try {
-        rmSync(tmp, { force: true });
-      } catch {
-        /* уборка tmp не важнее исходной ошибки */
-      }
-      throw e;
+      rmSync(tmp, { force: true });
+    } catch {
+      /* уборка tmp не важнее исходной ошибки */
     }
+    throw e;
   }
 }
 

@@ -40,6 +40,7 @@ export const useBoardSync = (
   onChangeRef.current = onChange;
 
   useEffect(() => {
+    if (import.meta.env.AGENT_BOARD) return;
     if (import.meta.env.MODE === 'demo') {
       // Pages has no board API. Restore browser state or seed the example.
       void onFirstLoadRef.current(false);

@@ -84,8 +84,7 @@
 .board-sheet .edit-actions button:last-child { margin-left: auto; }
 .board-sheet .node-details { min-height: 0; }
 .board-sheet .node-details > div:first-child { padding: 4px 14px; }
-.board-sheet .node-details > div:first-child p,
-.board-sheet .node-details > div:last-child { display: none; }
+.board-sheet .node-details > div:first-child p { display: none; }
 .board-sheet .node-details > div:nth-child(2) { padding: 10px 14px 20px; }
 .board-sheet .node-details input[type=text] { font-size: 16px; }
 @media (max-height: 480px) {

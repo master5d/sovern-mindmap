@@ -1,4 +1,4 @@
-# SOVERN MindMap
+# SOVRN MindMap
 
 Map out a project, then use the same board to see deadlines, priorities or work in progress. Switch between **mind map, diagram, priority matrix, timeline, Kanban and outline** in the browser or the Tauri desktop app.
 
@@ -11,6 +11,33 @@ Try the community garden board or simulate an outage in a fictional lab. The dem
 ![Community garden mind map with three project branches, task budgets and dates in the dark theme](docs/garden.png)
 
 The community garden example has three tasks. Their budgets of 100, 250 and 50 add up to 400 at the root.
+
+## Agent workflow
+
+Use **Manual** for the editing tools. Give spoken instructions to your agent, which can use the local CLI. The browser does not record audio. The hosted demo and packaged desktop app cannot connect to this CLI.
+
+For a shared session, choose an existing JSON Canvas file outside the served directory. The following PowerShell commands start the local editor. Keep it on loopback.
+
+```powershell
+npm run build:mcp
+$env:SOVRN_AGENT_BOARD = (Resolve-Path ../example.canvas).Path
+npm run dev -- --port 1427
+```
+
+In a second terminal in the same checkout, the agent can inspect the board and act on an unambiguous ID.
+
+```powershell
+$file = (Resolve-Path ../example.canvas).Path
+$cli = 'dist-mcp/mcp/cli.js'
+$snapshot = node $cli read --board $file | ConvertFrom-Json
+node $cli view timeline --board $file
+node $cli focus NODE_ID --board $file
+node $cli update NODE_ID --status done --board $file --revision $snapshot.revision
+```
+
+Replace `NODE_ID` with the ID from `read` or `search TEXT`. Commands also include `budget`, `create`, `delete`, `link`, `update-link`, `unlink` and `undo`. For graph edits use the exact revision you reviewed. On conflict, read again and reconcile the change. Done keeps the draft open if the save fails. Save a copy before reloading.
+
+The adjacent `.view.json` file tracks the view and focus. The `.undo.json` file contains one previous board, with the same privacy requirements as the board. Only cooperating CLI and editor operations share this lock. Activity shows changes observed during this browser session. It can miss intermediate revisions.
 
 ## Run locally
 
@@ -81,6 +108,6 @@ See the [product scope](docs/PRD.md) and [backlog](BACKLOG.md).
 
 ## License
 
-SOVERN MindMap is licensed under the [Apache License, Version 2.0](LICENSE).
+SOVRN MindMap is licensed under the [Apache License, Version 2.0](LICENSE).
 
 The bundled OpenDyslexic fonts retain their [SIL Open Font License](src/assets/fonts/OFL.txt). Other third-party components retain their respective licenses.

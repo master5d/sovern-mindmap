@@ -1,4 +1,4 @@
-# SOVERN MindMap
+# SOVRN MindMap
 
 This repository is the development home for MindMap. See the [product scope](docs/PRD.md). Release dates are open.
 
@@ -10,6 +10,13 @@ This repository is the development home for MindMap. See the [product scope](doc
 4. Architecture (v2.5) — enforce the shared graph implementation and the lazy Lab View boundary with `node --test scripts/module-boundaries.test.mjs`.
 
 Before picking another change, check the latest workflow and any outstanding acceptance criteria above. Local provider data and operational tests stay outside this repository.
+
+## Desktop and agent workflow
+
+- v2.6 · Check clean first launch and reopen on Windows. Exercise the task views with ordinary nodes.
+- v2.7 · Use a shared local file with revision checks and single-step undo.
+- v2.8 · Route dictated requests through the external agent. Verify CLI focus, view, edit and undo.
+- v2.9 · Keep the graph visible by default. Test manual panels, connection state and activity separately.
 
 ## Mobile demo
 

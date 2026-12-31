@@ -1,0 +1,46 @@
+.workspace { overflow:hidden; color:var(--text-primary); font-size:13px }
+.map-head,.map-foot,.map-pop {
+  position:absolute; z-index:35; background:var(--bg-surface); border-color:var(--border);
+  box-shadow:0 1px 8px #1725540b;
+}
+.map-head,.map-foot { inset-inline:0; display:flex; align-items:center; gap:14px; padding-inline:20px; white-space:nowrap }
+.map-head { top:0; height:60px; border-bottom:1px solid var(--border) }
+.map-foot { bottom:0; height:64px; border-top:1px solid var(--border) }
+.map-head strong,.map-head>button,.map-foot>button { display:flex; align-items:center; gap:7px; font-weight:600 }
+.map-head strong { letter-spacing:.08em; font-size:16px }
+.map-head strong svg,.map-foot>svg { color:var(--accent); flex-shrink:0 }
+.map-head>button,.map-foot>button,.map-head select,.workspace .board-tools>button {
+  border-radius:10px; padding:9px 12px; background:var(--bg-hover); cursor:pointer;
+}
+.map-head select { text-transform:capitalize; color:var(--text-primary); background-color:var(--bg-surface) }
+.map-head>button:hover,.map-foot>button:hover,.map-head>button[aria-pressed=true],.map-foot>button[aria-expanded=true] {
+  color:var(--accent); background:color-mix(in srgb,var(--accent) 12%,transparent)
+}
+.map-head [role=tablist],.agent-label { position:static; flex:1; min-width:0; max-width:none; box-shadow:none; border:0; padding:0 }
+.map-foot>span { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis }
+.map-foot .edit-actions { position:static; translate:none; transform:none; padding:3px; border:0; box-shadow:none; margin:auto }
+.map-pop { bottom:72px; right:14px; width:min(360px,90vw); max-height:60vh; overflow:auto; border-radius:16px; padding:20px; box-shadow:0 8px 40px #17255429 }
+.map-pop p { padding:9px 0; overflow-wrap:anywhere }
+.map-pop button { font-size:20px; cursor:pointer }
+.workspace>.react-flow { top:60px; height:calc(100% - 124px)!important }
+.workspace .board-tools { top:66px; bottom:auto; right:10px; max-width:calc(100% - 20px); overflow-x:auto; padding:6px; z-index:24 }
+.workspace .board-tools>* { flex-shrink:0 }
+.workspace .board-shapes { left:10px; top:124px; max-height:calc(100% - 202px); overflow:auto; translate:none; transform:none }
+.workspace .node-details { top:128px; bottom:72px; right:10px; z-index:26 }
+.workspace:not(:has(.board-tools)) .node-details { top:68px }
+.workspace>div.bottom-6.left-1\/2 { bottom:74px }
+.workspace>div:has(>input[placeholder^="Describe"]) { bottom:74px; z-index:30; width:min(540px,85vw) }
+.workspace:has(input[placeholder^="Describe"])>div.bottom-6:not(:has(input)):not(.board-tools) { bottom:136px }
+.workspace:has(.board-tools) [data-export-root] { top:124px }
+.workspace .react-flow__node.selected { outline:3px solid var(--accent); outline-offset:5px; border-radius:16px }
+@media(max-width:1000px) {
+  .map-head,.map-foot { gap:6px; padding-inline:8px; font-size:12px }
+  .map-head strong { font-size:13px }
+  .map-head>button,.map-foot>button,.map-head select { padding:7px }
+  .map-head>div:not([role]) button { padding:5px }
+}
+@media(max-width:720px) {
+  .map-head,.map-foot { overflow-x:auto }
+  .map-head [role=tablist],.agent-label { min-width:140px }
+  .map-foot>span { min-width:130px }
+}

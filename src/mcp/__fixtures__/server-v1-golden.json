@@ -13,7 +13,7 @@
   "tools": [
     {
       "name": "read_graph",
-      "description": "Get the full SOVERN mindmap in JSON Canvas format",
+      "description": "Get the full SOVRN mindmap in JSON Canvas format",
       "inputSchema": {
         "type": "object",
         "properties": {}
@@ -70,7 +70,7 @@
               "course",
               "infra"
             ],
-            "description": "SOVERN layer — exactly one of the enum values (English), even if the user writes in another language"
+            "description": "SOVRN layer — exactly one of the enum values (English), even if the user writes in another language"
           },
           "status": {
             "type": "string",

@@ -2,6 +2,9 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react';
 import type { ReactElement } from 'react';
+import { MatrixView } from './MatrixView';
+import { TimelineView } from './TimelineView';
+import { taskRange } from './taskViews';
 import { KanbanBoard } from './KanbanBoard';
 import { useWorkflowStore } from '../store/useWorkflowStore';
 import type { BoardMeta } from '../store/useWorkflowStore';
@@ -52,7 +55,7 @@ describe('KanbanBoard onDrop × запись только там, где она 
 
     const { container, cleanup } = mount(<KanbanBoard />);
     await act(async () => {
-      dropCard(container, 'Done', 'fb_000000000000');
+      dropCard(container, 'Готово', 'fb_000000000000');
       await Promise.resolve();
     });
 
@@ -69,7 +72,7 @@ describe('KanbanBoard onDrop × запись только там, где она 
 
     const { container, cleanup } = mount(<KanbanBoard />);
     await act(async () => {
-      dropCard(container, 'Done', 'fb_000000000000');
+      dropCard(container, 'Готово', 'fb_000000000000');
       await Promise.resolve();
     });
 
@@ -87,12 +90,62 @@ describe('KanbanBoard onDrop × запись только там, где она 
 
     const { container, cleanup } = mount(<KanbanBoard />);
     await act(async () => {
-      dropCard(container, 'Done', 'fb_000000000000');
+      dropCard(container, 'Готово', 'fb_000000000000');
       await Promise.resolve();
     });
 
     expect(fetchSpy).not.toHaveBeenCalled();
     expect(container.textContent).toContain('правки не сохраняются');
     cleanup();
+  });
+});
+
+describe('Обычные узлы и тикеты на одной доске', () => {
+  const garden = { ...ticket, id: 'garden', type: 'sovern', data: {
+    ...ticket.data, label: 'Community garden', status: 'active', urgency: 8, impact: 10,
+    dates: { start: '2027-03-01', end: '2027-04-30' },
+  } };
+  const soil = { ...ticket, id: 'soil', data: { ...ticket.data, label: 'Test soil' } };
+  const group = { ...ticket, id: 'area_infra', data: { ...ticket.data, label: 'Group' } };
+  const init = () => useWorkflowStore.setState({ nodes: [garden, soil, group, ticket], boards: [] });
+
+  it('перенос обычной карточки меняет статус без feedback API', async () => {
+    init();
+    const fetchSpy = vi.spyOn(globalThis, 'fetch');
+    const { container, cleanup } = mount(<KanbanBoard />);
+    expect(columnByTitle(container, 'В работе').textContent).toContain('Community garden');
+    expect(container.textContent).not.toContain('Group');
+    await act(async () => dropCard(container, 'Готово', garden.id));
+    expect(columnByTitle(container, 'Готово').textContent).toContain('Community garden');
+    expect(fetchSpy).not.toHaveBeenCalled();
+    cleanup();
+  });
+
+  it('матрица размещает узлы по срочности и влиянию', () => {
+    init();
+    const { container, cleanup } = mount(<MatrixView />);
+    const chip = container.querySelector<HTMLButtonElement>('button[title^="Community garden"]')!;
+    expect(chip.title).toContain('срочность 8 · влияние 10');
+    expect(chip.parentElement?.style.left).toBe('70%');
+    expect(container.textContent).not.toContain('Group');
+    cleanup();
+  });
+
+  it('шкала разделяет интервалы и узлы без даты', () => {
+    init();
+    const { container, cleanup } = mount(<TimelineView />);
+    expect(container.textContent).toContain('Community garden');
+    expect(container.textContent).toContain('Без дат · 2');
+    expect(container.textContent).toContain('Test soil');
+    expect(container.textContent).not.toContain('Group');
+    expect(taskRange(garden)).toEqual({ start: Date.parse('2027-03-01'), end: Date.parse('2027-04-30') });
+    cleanup();
+  });
+
+  it('для тикета берёт created, для родителя без своих дат — rollup', () => {
+    const start = Date.parse('2026-12-01');
+    expect(taskRange({ ...ticket, data: { ...garden.data, created: '2026-12-01' } })).toEqual({ start, end: start });
+    expect(taskRange({ ...soil, data: { ...soil.data, rollupDates: garden.data.dates } })).toEqual(taskRange(garden));
+    expect(taskRange({ ...soil, data: { ...soil.data, dates: { end: 'invalid' } } })).toBeNull();
   });
 });
