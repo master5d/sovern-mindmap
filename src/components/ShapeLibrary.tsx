@@ -14,8 +14,8 @@ export const SHAPE_DND_MIME = 'application/sovern-shape';
  * callback (click/keyboard) for center placement; never touches the store itself —
  * the parent decides where. Reuses SHAPE_GROUPS + ShapeSwatch so it can't drift from SHAPE_KINDS.
  */
-export function ShapeLibrary({ onPick }: { onPick: (kind: ShapeKind) => void }) {
-  const [collapsed, setCollapsed] = useState(false);
+export function ShapeLibrary({ onPick, compact = false }: { compact?: boolean; onPick: (kind: ShapeKind) => void }) {
+  const [collapsed, setCollapsed] = useState(compact);
 
   const onDragStart = (e: React.DragEvent, kind: ShapeKind) => {
     e.dataTransfer.setData(SHAPE_DND_MIME, kind);
@@ -23,17 +23,19 @@ export function ShapeLibrary({ onPick }: { onPick: (kind: ShapeKind) => void }) 
   };
 
   return (
-    <div className="absolute left-6 top-1/2 -translate-y-1/2 z-20 bg-surface/90 backdrop-blur-md border border-edge rounded-2xl shadow-2xl">
+    <div className="board-shapes absolute left-6 top-1/2 -translate-y-1/2 z-20 bg-surface/90 backdrop-blur-md border border-edge rounded-2xl shadow-2xl">
       <div className="flex items-center justify-between gap-2 p-2 border-b border-edge">
         <span className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest text-muted pl-1">
           <Shapes size={12} /> {!collapsed && 'Shapes'}
         </span>
         <button
           type="button"
+          aria-expanded={!collapsed}
           aria-label={collapsed ? 'Expand shape library' : 'Collapse shape library'}
           onClick={() => setCollapsed((c) => !c)}
           className="p-1 rounded-lg text-secondary hover:bg-hover"
         >
+          {compact && <><Shapes size={16} /><span className="text-xs font-semibold">Shapes</span></>}
           {collapsed ? <ChevronRight size={14} /> : <ChevronLeft size={14} />}
         </button>
       </div>
@@ -49,7 +51,10 @@ export function ShapeLibrary({ onPick }: { onPick: (kind: ShapeKind) => void }) 
                     type="button"
                     draggable
                     onDragStart={(e) => onDragStart(e, kind)}
-                    onClick={() => onPick(kind)}
+                    onClick={() => {
+                      onPick(kind);
+                      if (compact) setCollapsed(true);
+                    }}
                     title={kind}
                     aria-label={kind}
                     className="flex cursor-grab items-center justify-center rounded-lg p-1 transition-colors hover:bg-hover active:cursor-grabbing"

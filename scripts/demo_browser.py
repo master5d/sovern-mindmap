@@ -50,6 +50,41 @@ with sync_playwright() as w:
         p.locator('[data-revision="sample-4"]').click()
         expect(losses).to_have_count(2)
         print('Lab OK 3 -> 2')
+        for width, height in [(390, 844), (844, 390), (768, 1024)]:
+            phone = b.new_page(viewport={"width": width, "height": height},
+                               has_touch=True, is_mobile=True, reduced_motion="reduce",
+                               service_workers="block")
+            phone.set_default_timeout(8500)
+            phone.on("pageerror", lambda e: errors.append(str(e)[:100]))
+            phone.route("**/*", serve)
+            assert phone.goto(url).status == 200
+            cards = phone.locator(".react-flow__node")
+            expect(cards).to_have_count(7)
+            expand = phone.get_by_label("Expand shape library")
+            expect(expand).to_be_visible()
+            assert phone.evaluate("document.body.scrollWidth <= innerWidth")
+            new_board = phone.get_by_title("New board", exact=True)
+            expect(new_board).to_be_in_viewport(ratio=1)
+            new_board.tap(trial=True)
+            expand.tap()
+            phone.get_by_role("button", name="server", exact=True).tap()
+            title = phone.get_by_role("textbox", name="Title", exact=True)
+            title.tap()
+            title.fill("Mobile server")
+            phone.get_by_role("button", name="Done", exact=True).tap()
+            expect(title).to_have_count(0)
+            phone.reload()
+            expect(cards).to_have_count(8)
+            expect(cards.filter(has_text="Mobile server")).to_have_count(1)
+            assert phone.goto(url + "?view=lab").status == 200
+            carpet = phone.get_by_title("Живой ковёр")
+            carpet.tap()
+            expect(carpet).to_have_attribute("aria-pressed", "true")
+            phone.get_by_title("Увеличить", exact=True).tap()
+            phone.get_by_title("Вся лаба", exact=True).tap()
+            assert phone.evaluate("document.body.scrollWidth <= innerWidth")
+            print(f"Touch {width}x{height}: save, reload, carpet, zoom and fit OK", flush=True)
+            phone.close()
         assert not errors
     finally:
         print('errors',errors[:5])

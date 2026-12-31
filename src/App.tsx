@@ -279,6 +279,16 @@ function Flow() {
     addShapeNode(kind as ShapeKind, position);
   };
 
+  const [compact, setCompact] = useState(false);
+  useEffect(() => {
+    if (import.meta.env.MODE !== 'demo') return;
+    const media = window.matchMedia('(max-width: 900px)');
+    const update = () => setCompact(media.matches);
+    update();
+    media.addEventListener('change', update);
+    return () => media.removeEventListener('change', update);
+  }, []);
+
   const addShapeAtCenter = (kind: ShapeKind) => {
     const center = screenToFlowPosition({ x: window.innerWidth / 2, y: window.innerHeight / 2 });
     addShapeNode(kind, center);
@@ -290,8 +300,8 @@ function Flow() {
     {!labOpen && !boardsReady && <div className="absolute inset-0 z-50 grid place-items-center bg-canvas text-primary">
       {startupFailed ? <div role="alert">Could not open local boards. <button onClick={()=>window.location.reload()}>Retry</button></div> : 'Opening boards…'}
     </div>}
-    <div inert={labOpen || !boardsReady} style={{ width: '100vw', height: '100vh', backgroundColor: 'var(--bg-canvas)', position: 'relative', visibility: labOpen ? 'hidden' : undefined }}>
-      <EditModeBanner saveState={saveState} />
+    <div className={compact ? "compact-board" : undefined} inert={labOpen || !boardsReady} style={{ width: '100vw', height: '100vh', backgroundColor: 'var(--bg-canvas)', position: 'relative', visibility: labOpen ? 'hidden' : undefined }}>
+      {!compact && <EditModeBanner saveState={saveState} />}
       {!presentationMode && !learnMode && import.meta.env.MODE !== 'demo' && <AiPromptBar notify={notify} />}
       <ReactFlow
         nodes={renderNodes}
@@ -322,7 +332,7 @@ function Flow() {
 
       {/* Header — вне ReactFlow, виден во всех режимах (кроме presentation / learn) */}
       {!presentationMode && !learnMode && (
-        <div className="absolute top-6 left-6 z-20 bg-surface/80 backdrop-blur-xl p-5 border border-edge rounded-2xl shadow-2xl">
+        <div className="board-brand absolute top-6 left-6 z-20 bg-surface/80 backdrop-blur-xl p-5 border border-edge rounded-2xl shadow-2xl">
           <div className="flex items-center space-x-4">
             <button
               title="Lab View"
@@ -352,11 +362,11 @@ function Flow() {
 
       {/* Toolbar — вне ReactFlow, виден во всех режимах (кроме presentation / learn) */}
       {!presentationMode && !learnMode && (
-        <div className="absolute bottom-6 right-6 z-20 bg-surface/90 backdrop-blur-md p-2.5 border border-edge rounded-2xl shadow-2xl flex space-x-3 items-center">
+        <div className="board-tools absolute bottom-6 right-6 z-20 bg-surface/90 backdrop-blur-md p-2.5 border border-edge rounded-2xl shadow-2xl flex space-x-3 items-center">
           <ThemeSwitcher />
           <ReadingToggle />
           <TokenUpload notify={notify} />
-          <div className="flex space-x-1.5 px-2 border-r border-edge">
+          <div className="board-views flex space-x-1.5 px-2 border-r border-edge">
             {VIEW_BUTTONS.map(({ mode, Icon, active }) => (
               <button
                 key={mode}
@@ -434,7 +444,7 @@ function Flow() {
         </button>
       )}
 
-      {viewMode === 'mindmap' && !presentationMode && !learnMode && <ShapeLibrary onPick={addShapeAtCenter} />}
+      {viewMode === 'mindmap' && !presentationMode && !learnMode && <ShapeLibrary key={compact ? 'compact' : 'wide'} compact={compact} onPick={addShapeAtCenter} />}
       {isCanvasView && hasAnyMark && !presentationMode && !learnMode && (
         <EvidenceMarkPanel
           nodes={nodes}
@@ -445,7 +455,12 @@ function Flow() {
           onShowRefutedChange={setMarkShowRefuted}
         />
       )}
-      {selectedNodeId && !learnMode && <NodeSidebar />}
+      {compact ? (
+        <div className="board-sheet">
+          <EditModeBanner saveState={saveState} dismissSelection />
+          {selectedNodeId && !learnMode && <NodeSidebar />}
+        </div>
+      ) : selectedNodeId && !learnMode && <NodeSidebar />}
       {learnMode && <LearnControls />}
       {notice && (
         <div className="absolute bottom-24 right-6 z-30 bg-surface border border-edge text-primary text-xs px-4 py-2.5 rounded-xl shadow-2xl">

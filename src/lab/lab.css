@@ -355,6 +355,14 @@
 .lab .route-row button small {
   color: #ae2347;
 }
+@media (max-width: 900px) {
+  .lab footer {
+    max-width: calc(100% - 16px);
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+  }
+  .lab footer button { min-height: 40px; min-width: 40px; justify-content: center; }
+}
 @media (max-width: 580px) {
   .lab footer {
     max-width: calc(100% - 12px);

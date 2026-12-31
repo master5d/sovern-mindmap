@@ -5,7 +5,7 @@ import { useWriteStatus, flushBoard, persistRegistry, unchanged } from '../store
 import { usePersistence } from '../utils/persistence';
 import type { useAutosave } from '../hooks/useAutosave';
 
-export function EditModeBanner({ saveState }: { saveState: ReturnType<typeof useAutosave> }) {
+export function EditModeBanner({ saveState, dismissSelection }: { dismissSelection?: boolean; saveState: ReturnType<typeof useAutosave> }) {
   const editing = useWorkflowStore((s) => s.isEditing);
   const live = useWorkflowStore((s) => s.boards.find((b) => b.id === s.activeBoardId)?.kind === 'file');
   const { contentError, registryError, retryTarget } = useWriteStatus();
@@ -31,14 +31,17 @@ export function EditModeBanner({ saveState }: { saveState: ReturnType<typeof use
       if ((editing || contentError) && !(await flushBoard(snapshot))) return;
       const current = useWorkflowStore.getState();
       if (!unchanged(snapshot, current) || useWriteStatus.getState().registryError) return;
-      if (close) current.exitEditMode();
+      if (close) {
+        current.exitEditMode();
+        if (dismissSelection) current.setSelectedNode(null);
+      }
       else if (editing && !live) saveState.saved();
     } finally {
       setBusy(false);
     }
   }
   return (
-    <div className="absolute top-24 left-1/2 -translate-x-1/2 z-30 flex flex-wrap items-center gap-3 bg-surface/95 px-4 py-2 border border-accent rounded-2xl shadow-2xl text-primary text-xs">
+    <div className="edit-actions absolute top-24 left-1/2 -translate-x-1/2 z-30 flex flex-wrap items-center gap-3 bg-surface/95 px-4 py-2 border border-accent rounded-2xl shadow-2xl text-primary text-xs">
       {editing && !error && (
         <span className="flex items-center gap-2 font-bold text-accent">
           <Pencil size={14} />

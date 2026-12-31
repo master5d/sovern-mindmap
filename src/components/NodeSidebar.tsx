@@ -27,7 +27,7 @@ export const NodeSidebar = () => {
   };
 
   return (
-    <div className="absolute right-6 top-6 bottom-6 w-80 bg-surface/95 backdrop-blur-2xl border border-edge rounded-3xl shadow-2xl z-50 overflow-hidden flex flex-col">
+    <div className="node-details absolute right-6 top-6 bottom-6 w-80 bg-surface/95 backdrop-blur-2xl border border-edge rounded-3xl shadow-2xl z-50 overflow-hidden flex flex-col">
       {/* Header */}
       <div className="p-5 border-b border-edge flex items-center justify-between bg-surface/50">
         <div>
@@ -35,6 +35,7 @@ export const NodeSidebar = () => {
           <p className="text-[10px] text-muted font-bold uppercase tracking-widest mt-0.5">Edit Properties</p>
         </div>
         <button
+          aria-label="Close node details"
           onClick={() => setSelectedNode(null)}
           className="p-2 hover:bg-hover rounded-full text-secondary hover:text-primary transition-colors"
         >
@@ -49,6 +50,7 @@ export const NodeSidebar = () => {
           <label className="text-[10px] font-black uppercase text-muted tracking-widest">Title</label>
           <input
             type="text"
+            aria-label="Title"
             value={selectedNode.data.label}
             onChange={(e) => handleChange('label', e.target.value)}
             className="w-full bg-surface-2 border border-edge rounded-xl px-4 py-2.5 text-sm text-primary focus:outline-none focus:border-accent transition-colors"
