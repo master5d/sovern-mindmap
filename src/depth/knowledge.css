@@ -1,0 +1,11 @@
+.knowledge-overlay { position:absolute; inset:0; width:100%; height:100%; pointer-events:none }
+.lab .lab-knowledge { overflow-wrap:anywhere; font-size:13px }
+.lab .knowledge-tabs { display:flex; gap:4px; flex-wrap:wrap; margin:8px 0 12px }
+.lab .knowledge-tabs button { display:inline-flex; width:auto; font-size:12px; border:1px solid #12596142; padding:5px 8px; border-radius:6px }
+.lab .knowledge-tabs button[aria-pressed=true] { background:#125961; color:white }
+.lab .lab-knowledge input { box-sizing:border-box; width:100%; padding:8px; margin:8px 0; border:1px solid #12596142; border-radius:6px; color:inherit; font:inherit; background:transparent }
+.lab .lab-knowledge article { padding:8px 0 }
+.lab .lab-knowledge code { display:block; padding:8px; margin:8px 0; background:#12596110; font-size:12px }
+.lab .lab-knowledge summary { cursor:pointer; color:#81531d }
+.lab .lab-knowledge [data-record] { display:block; padding:9px 4px; text-align:left; white-space:normal; border-bottom:1px solid #12596122 }
+.lab .lab-knowledge [data-record] small { display:block; color:#125961; margin-bottom:4px }

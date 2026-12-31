@@ -59,10 +59,33 @@ The local development server accepts view commands only when a local provider is
 | Change the map scale | `zoom in` or `zoom out` |
 | Show or close history | `timeline on` or `timeline off` |
 | Seek a registry frame or a selected project's revision | `moment N` or `commit N` |
+| Filter the lab or one project | `lens NAME [PROJECT_ID]` (see [project lenses](#project-lenses)) |
+| Trace the reach of one project | `lens impact PROJECT_ID` |
+| Inspect a result in the browser | `evidence RECORD_ID` |
+| Clear the lens | `lens off` |
+| Choose what to inspect in the selection | `depth context`, `depth architecture`, `depth files` or `depth code` |
 
 For a spoken request such as “show the first commit of the selected project”, the external agent opens `timeline on` and waits for `state` to report a positive `commits` count. Then it sends `commit 1` and checks the returned position. Both ranges are one-based. Select a project with `focus` before opening history. A missing range means the data is unavailable, still loading or the project was absent at that frame. Do not run a transcript as a shell command.
 
 The selected project exposes up to 24 directly linked IDs in each direction. Dependencies are providers, consumers are dependents. Mentions are excluded. Clarify an ambiguous destination. A motif is a recognition aid and can repeat. Check the label and path for identity.
+
+### Project lenses
+
+For “show open work across the lab, then inspect this project's decisions”, the external agent sends `lens tasks`, checks the returned project IDs in `matches` and resolves which project you mean. It then sends `lens decisions PROJECT_ID` with the exact ID. To display a specific record, use `evidence RECORD_ID` with an ID from the current `records` list.
+
+| Lens name | What the view shows |
+|---|---|
+| `context` | Available project records and documented pillar bindings |
+| `decisions` | Documented decisions, constraints and rationale where recorded |
+| `tasks` | Open tasks |
+| `intake` | Open intake items |
+| `conflicts` | Explicitly documented conflicts with principles |
+| `week` | Commit counts from Git timestamps over seven days. This cannot tell you which lines changed. |
+| `impact` | Projects reachable through dependency routes, including indirect links. This requires a project ID. Reachability alone cannot establish an outage. |
+
+Check `coverage` before interpreting an empty result. A local provider may supply only part of the context or omit it entirely. The offline demo uses synthetic examples. The control bridge returns up to 100 distinct IDs each in `matches` and `records`. Record text and source excerpts stay in the browser.
+
+For “show the architecture, then the code”, use `open PROJECT_ID`, `depth architecture` and `depth files`. Choose an indexed file with `open PROJECT_ID PATH` before `depth code`. The browser can show a short, read-only preview for supported files. Other files may have only a path. Use `depth context` for project background. The separate `zoom` command changes the map scale.
 
 ## Run locally
 

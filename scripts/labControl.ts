@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { Plugin } from 'vite';
-import type { LabCommand, LabControlState } from '../src/shared/labControl';
+import type { LabCommand, LabControlState, LabDepth, LabLens } from '../src/shared/labControl';
 
 const loopback = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1']);
 const uuid = /^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i;
@@ -11,14 +11,27 @@ const relative = (value: unknown): value is string =>
   typeof value === 'string' && value.length <= 1024 && value.split('/').every(part =>
     safeId(part) && part !== '.' && part !== '..' && !/[:%]/.test(part));
 
+const lenses = new Set<LabLens>(['context', 'decisions', 'tasks', 'intake', 'conflicts', 'week', 'impact', 'off']);
+const depths = new Set<LabDepth>(['context', 'architecture', 'files', 'code']);
+const projectId = (value: unknown): value is string =>
+  safeId(value) && /^project:[\p{L}\p{N}_-][\p{L}\p{N}_.-]*$/u.test(value);
+const recordId = (value: unknown): value is string =>
+  typeof value === 'string' && /^[A-Za-z0-9][A-Za-z0-9_:.-]{0,127}$/.test(value);
+
 function commandFrom(args: unknown): LabCommand | null {
   if (!Array.isArray(args)) return null;
   const [type, value, path] = args;
+  if (type === 'lens' && lenses.has(value)) {
+    if (args.length === 2 && value !== 'impact') return { type, lens: value };
+    if (args.length === 3 && value !== 'off' && projectId(path)) return { type, lens: value, project: path };
+  }
   if (type === 'back' && args.length === 1) return { type };
   if (type === 'open' && safeId(value) && (args.length === 2 || (args.length === 3 && relative(path)))) {
     return { type, project: value, path };
   }
   if (args.length === 2) {
+    if (type === 'depth' && depths.has(value)) return { type, depth: value };
+    if (type === 'evidence' && recordId(value)) return { type, record: value };
     if (type === 'carpet' && value === 'compact') return { type: 'compact' };
     if (type === 'focus' && safeId(value)) return { type, id: value };
     if (type === 'follow' && safeId(value)) return { type, project: value };
@@ -49,6 +62,13 @@ function sanitize(input: Partial<LabControlState>): LabControlState | null {
   if (!['carpet', 'iso'].includes(input?.view ?? '') || typeof input.marks !== 'boolean') return null;
   return {
     view: input.view!, marks: input.marks,
+    ...(input.lens && lenses.has(input.lens) && { lens: input.lens }),
+    ...((input.lensProject === null || projectId(input.lensProject)) && { lensProject: input.lensProject }),
+    ...((input.evidence === null || recordId(input.evidence)) && { evidence: input.evidence }),
+    ...(input.depth && depths.has(input.depth) && { depth: input.depth }),
+    ...(Array.isArray(input.matches) && { matches: [...new Set(input.matches.filter(projectId))].slice(0, 100) }),
+    ...(Array.isArray(input.records) && { records: [...new Set(input.records.filter(recordId))].slice(0, 100) }),
+    ...(['ready', 'partial', 'loading', 'unavailable'].includes(input.coverage ?? '') && { coverage: input.coverage }),
     ...(typeof input.carpetRevision === 'number' && Number.isSafeInteger(input.carpetRevision)
       && input.carpetRevision >= 0 && { carpetRevision: input.carpetRevision }),
     ...(typeof input.carpetSaved === 'boolean' && { carpetSaved: input.carpetSaved }),
@@ -74,6 +94,12 @@ function sanitize(input: Partial<LabControlState>): LabControlState | null {
 // rendered state against the snapshot at delivery, including for zoom.
 function confirmed(command: LabCommand, before: LabControlState, after: LabControlState) {
   switch (command.type) {
+    case 'lens':
+      return after.lens === command.lens && after.lensProject === (command.project ?? null);
+    case 'evidence':
+      return after.evidence === command.record;
+    case 'depth':
+      return after.depth === command.depth && (command.depth !== 'code' || (!!before.path && after.path === before.path));
     case 'marks':
     case 'dynamics':
     case 'agents':
@@ -191,6 +217,10 @@ export function labControlHandler() {
     if (available.length > 1) return send(409, { error: 'Multiple tabs. Run state and choose --tab UUID' });
     const [id, entry] = available[0];
     if (entry.pending) return send(409, { error: 'Tab is busy' });
+    if (command.type === 'depth' && (!entry.state.project && !entry.state.focus))
+      return send(409, { error: 'Select a node first' });
+    if (command.type === 'depth' && command.depth === 'code' && !entry.state.path)
+      return send(409, { error: 'Open a file first' });
     if (command.type === 'compact' && (entry.state.view !== 'carpet' || !entry.state.carpetSaved
         || entry.state.carpetRevision === undefined || entry.state.timeline || entry.state.path))
       return send(409, { error: 'Open a saved carpet overview first' });

@@ -30,6 +30,12 @@ The external voice agent may switch layers, select a pillar, zoom, open Timeline
 
 Project placement persists per browser profile and origin. Ordinary insertions, removals, returning IDs and historical playback preserve existing positions within a projection. An explicit agent command can release missing carpet IDs and redistribute the current rings. Require a confirmed saved revision. Keep the evidence file and snapshot line attached to the original relation after layout changes. See [Spatial Memory](../README.md#spatial-memory--v36).
 
+## Project lenses and semantic depth · v3.7–v4.0
+
+An external agent can scope a question to the lab or a single project, then show the evidence in the selected browser tab. Preserve the distinction between documented decisions, open tasks, pending intake and explicit conflicts with principles. Use existing pillar bindings and optional local context records. Expose incomplete coverage. A missing record cannot establish that no work remains. Use synthetic fixtures in the offline demo.
+
+Count weekly activity from Git timestamps. Trace potential impact through direct and indirect dependency routes. Neither measure establishes the content or cause of a change. Let the agent select context, architecture, files or code independently of map scale. Require an indexed file for a limited read-only code preview. Keep record text and source previews out of the control bridge. See [project lenses](../README.md#project-lenses).
+
 ## Acceptance and maintenance
 
 On a change run the [checks](../README.md#build-and-test), including the browser save and reload scenario for storage changes. Reject a change if it introduces a failed check, silent write loss or a cross-board write. Stop the release until the failing case passes. Track follow-up work in the [backlog](../BACKLOG.md).

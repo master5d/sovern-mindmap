@@ -1,6 +1,12 @@
 /// <reference types="vite/client" />
 
+export type LabLens = 'context' | 'decisions' | 'tasks' | 'intake' | 'conflicts' | 'week' | 'impact' | 'off';
+export type LabDepth = 'context' | 'architecture' | 'files' | 'code';
+
 export type LabCommand =
+  | { type: 'lens'; lens: LabLens; project?: string }
+  | { type: 'evidence'; record: string }
+  | { type: 'depth'; depth: LabDepth }
   | { type: 'view'; view: 'carpet' | 'iso' }
   | { type: 'focus'; id: string }
   | { type: 'open'; project: string; path?: string }
@@ -17,6 +23,13 @@ export type LabCommand =
   | { type: 'zoom'; direction: 'in' | 'out' };
 
 export interface LabControlState {
+  lens?: LabLens;
+  lensProject?: string | null;
+  evidence?: string | null;
+  depth?: LabDepth;
+  matches?: string[];
+  records?: string[];
+  coverage?: 'ready' | 'partial' | 'loading' | 'unavailable';
   view: 'carpet' | 'iso';
   marks: boolean;
   dynamics?: boolean;

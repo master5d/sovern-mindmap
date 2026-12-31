@@ -1,3 +1,7 @@
+import { KnowledgePanel, KnowledgeOverlay, useKnowledge } from '../depth/KnowledgePanel'
+import { projectFacts } from '../depth/knowledge'
+import { SourcePreview } from '../depth/SourcePreview'
+import type { LabDepth, LabLens } from '../shared/labControl'
 import { ProjectMark, RouteMark, MarksEnabled } from '../depth/ProjectMark'
 import { connectLabControl, type LabCommand, type LabControlState } from '../shared/labControl'
 import { NetworkLens } from '../depth/NetworkLens'
@@ -179,7 +183,12 @@ function Atlas({ snapshot, onClose }: { snapshot: Snapshot; onClose: () => void 
   const [axis, setAxis] = useState<Axis | null>(null)
   const [anchorHover, setAnchorHover] = useState(false)
   const items = carpet ? carpetItems : base
-  const marked = useMemo(() => {
+  const [lens,setLens] = useState<LabLens>('off')
+  const [scope,setScope] = useState<string>()
+  const [evidence,pickFact] = useState<string|null>(null)
+  const [level,setLevel] = useState<LabDepth>('context')
+  const inspecting = lens !== 'off'
+  const axisMarked = useMemo(() => {
     if (!axis) return
     const sections = pillars[axis.pillar].sections
     return new Set(
@@ -195,7 +204,7 @@ function Atlas({ snapshot, onClose }: { snapshot: Snapshot; onClose: () => void 
   const [timeline, showTimeline] = useState(false)
   const [dynamics, setDynamics] = useState(true)
   const [agents, setAgents] = useState(true)
-  const { data: events, failed: eventsFailed } = useEvents(localLab, dynamics || agents || timeline, base)
+  const { data: events, failed: eventsFailed } = useEvents(localLab, dynamics || agents || timeline || lens === 'week', base)
   const graph = useMemo(() => {
     const points = !events || !dynamics ? items : items.map(n => {
       const commits = events.git[n.id]
@@ -345,6 +354,10 @@ function Atlas({ snapshot, onClose }: { snapshot: Snapshot; onClose: () => void 
     canvas.current?.focus()
   }
   const selected = items.find((n) => n.id === id)
+  const knowledge = useKnowledge(localLab, inspecting && lens !== 'impact' && lens !== 'week')
+  const projection = useMemo(() => projectFacts(lens,scope,knowledge,snapshot.edges,eventsFailed ? null : events ?? undefined),
+    [lens,scope,knowledge,snapshot,eventsFailed,events])
+  const marked = inspecting ? projection.ids : axisMarked
   const links = snapshot.edges.filter((e) => e.from === id || e.to === id)
   const visible = (level: number) => items.filter((n) => level < 0 || n.layer === level)
   const overview = (level: number, c: Camera) =>
@@ -509,6 +522,10 @@ function Atlas({ snapshot, onClose }: { snapshot: Snapshot; onClose: () => void 
     animation.current = requestAnimationFrame(tick)
   }
   function clear() {
+    setLens('off')
+    setScope(undefined)
+    pickFact(null)
+    setLevel('context')
     setJunction([])
     setStatus('')
     request.current++
@@ -597,6 +614,7 @@ function Atlas({ snapshot, onClose }: { snapshot: Snapshot; onClose: () => void 
     animate(overview(level, carpet ? { ...initial, yaw: camera.yaw, tilt: camera.tilt } : initial))
   }
   function back() {
+    if (inspecting) { clear(); return }
     clear()
     const prev = stack.current.pop()
     if (prev) {
@@ -823,9 +841,16 @@ function Atlas({ snapshot, onClose }: { snapshot: Snapshot; onClose: () => void 
   function zoom(factor: number, x = 0, y = 0) {
     stop()
     setHover('')
+    if (!minimal && !exploration && !inspecting) {
+      const next = camera.scale * factor
+      if (branch?.tree.files.has(id) && ((next >= 5) !== (camera.scale >= 5)))
+        setLevel(next >= 5 ? 'code' : 'files')
+      if (!branch && selected?.layer === 2 && ((next >= 4) !== (camera.scale >= 4)))
+        setLevel(next >= 4 ? 'architecture' : 'context')
+    }
     // Crossing the threshold unfolds only the selected project or the
     // directory under the pointer. Trackpad inertia cannot open an unselected repo.
-    if (!minimal && !exploration && factor > 1 && camera.scale < 5 && camera.scale * factor >= 5) {
+    if (!minimal && !inspecting && !exploration && factor > 1 && camera.scale < 5 && camera.scale * factor >= 5) {
       const hit = chart.hit(x, y)[0]
       if (branch && hit && hit.id !== branch.dir && branch.tree.children.has(hit.id)) {
         openPath(hit.id)
@@ -902,7 +927,41 @@ function Atlas({ snapshot, onClose }: { snapshot: Snapshot; onClose: () => void 
     }
     return { dependencies: [...dependencies], consumers: [...consumers] }
   }, [owner, snapshot])
+  const depth = branch ? (level === 'code' && branch.tree.files.has(id) ? 'code' : 'files') : level
+  function inspect(next:LabLens, project?:string) {
+    if (next === 'off') { if (inspecting) clear(); return }
+    if (branch || timeline || network || (project && !items.some(n=>n.id===project && n.layer===2)))
+      throw Error('Open the project map first')
+    stop()
+    clear()
+    setMinimal(false)
+    setAxis(null)
+    setLayer(-1)
+    setExploration(null)
+    setLens(next)
+    setScope(project)
+  }
+  async function goDepth(next:LabDepth) {
+    if (!owner) throw Error('Select a project first')
+    if (next === 'code') {
+      if (!branch?.tree.files.has(id)) throw Error('Select a file first')
+      setLevel('code')
+    } else if (next === 'files') {
+      if (branch) { setLevel('files'); return }
+      if (!codeRoot(owner)) throw Error('No project index')
+      const ticket = ++request.current
+      const tree = await fetchTree(owner)
+      if (request.current !== ticket || !canvas.current) throw Error('Navigation changed')
+      enter({tree,dir:tree.root,anchor:owner})
+    } else {
+      if (branch || inspecting || exploration) focus(owner,true,true)
+      setLevel(next)
+    }
+  }
   const state: LabControlState = {
+    depth, lens, lensProject:scope ?? null, evidence,
+    coverage:projection.coverage, matches:[...projection.ids].slice(0,100),
+    records:projection.records.slice(0,100).map(r=>r.id),
     ...peers,
     dynamics, agents, timeline, scale: camera.scale,
     carpetRevision: plan.revision, carpetSaved: !layoutFailed,
@@ -935,6 +994,13 @@ function Atlas({ snapshot, onClose }: { snapshot: Snapshot; onClose: () => void 
       if (command.type !== 'back') throw Error('Close the active lens first')
       showNetwork(false)
       showTimeline(false)
+      return
+    }
+    if (command.type === 'lens') return inspect(command.lens,command.project)
+    if (command.type === 'depth') return goDepth(command.depth)
+    if (command.type === 'evidence') {
+      if (!projection.records.some(r=>r.id===command.record)) throw Error('Unknown record')
+      pickFact(command.record)
       return
     }
     if (command.type === 'compact') {
@@ -1172,6 +1238,8 @@ function Atlas({ snapshot, onClose }: { snapshot: Snapshot; onClose: () => void 
           <Dynamics data={events} items={items} edges={snapshot.edges} camera={camera} size={size}
             marked={marked} selected={id} dynamics={dynamics} agents={agents} marks={showMarks} />
         )}
+        {inspecting && !timeline && !network && !branch && progress === 1 &&
+          <KnowledgeOverlay records={projection.records} evidence={evidence} items={items} camera={camera} size={size} />}
         {activity && !branch && progress === 1 && (
           <LiveOverlay
             items={items}
@@ -1224,6 +1292,8 @@ function Atlas({ snapshot, onClose }: { snapshot: Snapshot; onClose: () => void 
               }}
             />
           </label>
+          {!branch && !timeline && !network && <button title="Проекции знаний" aria-pressed={inspecting}
+            onClick={()=>inspect(inspecting ? 'off' : 'context',owner?.id)}>◈</button>}
           <button
             onClick={() => {
               clear()
@@ -1247,7 +1317,7 @@ function Atlas({ snapshot, onClose }: { snapshot: Snapshot; onClose: () => void 
         </nav>
         {carpet && !branch && !minimal && <PillarTabs axis={axis} choose={chooseAxis} />}
         {branch && <Breadcrumbs branch={branch} selected={id} open={openPath} up={up} />}
-        {(query || list.length > 0 || junction.length > 0 || info || selected || branch || axis) && (
+        {(query || list.length > 0 || junction.length > 0 || info || selected || branch || axis || inspecting) && (
           <aside key={branch ? branch.dir + id + Boolean(query) : id}>
             <button
               className="lab-x"
@@ -1259,7 +1329,12 @@ function Atlas({ snapshot, onClose }: { snapshot: Snapshot; onClose: () => void 
             >
               <X size={16} />
             </button>
-            {junction.length && !query ? (
+            {inspecting && !query ? (
+              <KnowledgePanel key={lens+scope} lens={lens} scope={scope} projection={projection}
+                local={localLab} evidence={evidence} pick={pickFact} change={inspect}
+                visit={key=>{const n=items.find(n=>n.id===key); if(n) focus(n)}}
+                open={r=>{if(r.edge) {clear(); void openEvidence(r.edge)}}} />
+            ) : junction.length && !query ? (
               <>
                 <h3>Выбери связь</h3>
                 {junction.map((e) => (
@@ -1287,6 +1362,13 @@ function Atlas({ snapshot, onClose }: { snapshot: Snapshot; onClose: () => void 
             ) : axis && !info ? (
               <PillarPanel axis={axis} choose={chooseAxis} items={items} visit={focus} />
             ) : branch && !info ? (
+              <>
+              {branch.tree.files.has(id) && <div className="knowledge-tabs">
+                <button data-depth="files" aria-pressed={depth==='files'} onClick={()=>setLevel('files')}>Файл</button>
+                <button data-depth="code" aria-pressed={depth==='code'} onClick={()=>setLevel('code')}>Код</button>
+              </div>}
+              {depth==='code' && <SourcePreview local={localLab} project={branch.tree.project.id} path={id}
+                line={branch.evidence?.path===id ? branch.evidence.line : 1} />}
               <DepthPanel
                 branch={branch}
                 selected={id}
@@ -1300,6 +1382,7 @@ function Atlas({ snapshot, onClose }: { snapshot: Snapshot; onClose: () => void 
                   refresh((n) => n + 1)
                 }}
               />
+              </>
             ) : info ? (
               <>
                 <h3>Данные карты</h3>
@@ -1378,6 +1461,23 @@ function Atlas({ snapshot, onClose }: { snapshot: Snapshot; onClose: () => void 
                   </small>
                   <h3><ProjectMark id={selected.id} size={28} />{selected.label}</h3>
                   <p>{selected.source}</p>
+                  {owner && !exploration && <>
+                    <div className="knowledge-tabs">
+                      <button data-depth="context" onClick={()=>inspect('context',owner.id)}>Контекст</button>
+                      <button data-depth="architecture" aria-pressed={depth==='architecture'}
+                        onClick={()=>setLevel(depth==='architecture'?'context':'architecture')}>Архитектура</button>
+                      {codeRoot(owner) && <button data-depth="files" onClick={()=>reveal(owner)}>Файлы</button>}
+                    </div>
+                    {depth==='architecture' && <section data-architecture="">
+                      <small>Зависимости · {peers.dependencies.length} / Потребители · {peers.consumers.length}</small>
+                      {[...peers.dependencies,...peers.consumers].map((key,i)=>{
+                        const target=items.find(n=>n.id===key)
+                        return target && <button key={i} onClick={()=>focus(target)}>
+                          {i<peers.dependencies.length?'→':'←'} {target.label}
+                        </button>
+                      })}
+                    </section>}
+                  </>}
                   <EventDetails data={events} id={id} agents={agents} dynamics={dynamics} />
                   {carpet && <NodeBasis id={id} choose={chooseAxis} />}
                   {live && <LivePanel data={activity} items={items} selected={selected} visit={focus} />}

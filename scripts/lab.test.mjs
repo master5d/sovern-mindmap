@@ -189,3 +189,52 @@ test('compaction requires an explicit command and an acknowledged new saved revi
   await poll(tab,{ack:{id,ok:true},state:{...state,carpetRevision:5}});
   assert.equal((await done).state.carpetRevision,5);
 });
+
+test('lenses, evidence and depth require matching rendered state', async t => {
+  const { cli, poll, receive, state } = await sandbox(t);
+  const tab = randomUUID(), project = 'project:demo', record = 'task:123';
+  await poll(tab);
+  for (const args of [['lens', 'impact'], ['lens', 'off', project], ['lens', 'context', 'demo'],
+    ['lens', 'unknown'], ['lens', 'week', project, project], ['evidence', '../unsafe'],
+    ['evidence', 'raw note'], ['evidence', 'a'.repeat(129)], ['depth', 'unknown']]) {
+    await assert.rejects(cli(...args), /Invalid Lab View command/);
+  }
+  await assert.rejects(cli('depth', 'files'), /Select a node/);
+  state.focus = project;
+  await poll(tab);
+  await assert.rejects(cli('depth', 'code'), /Open a file/);
+  Object.assign(state, { project, path: 'src/demo.ts' });
+  for (const [args, expected, changes] of [
+    [['lens', 'week'], { type: 'lens', lens: 'week' }, { lens: 'week', lensProject: null }],
+    [['lens', 'impact', project], { type: 'lens', lens: 'impact', project }, { lens: 'impact', lensProject: project }],
+    [['evidence', record], { type: 'evidence', record }, { evidence: record }],
+    [['depth', 'code'], { type: 'depth', depth: 'code' }, { depth: 'code' }],
+    [['lens', 'off'], { type: 'lens', lens: 'off' }, { lens: 'off', lensProject: null, evidence: null }],
+  ]) {
+    const done = cli(...args);
+    const { id, command } = await receive(tab);
+    assert.deepEqual(command, expected);
+    Object.assign(state, changes);
+    await poll(tab, { ack: { id, ok: true } });
+    const result = await done;
+    for (const [key, value] of Object.entries(changes)) assert.equal(result.state[key], value);
+  }
+  for (const args of [['lens', 'tasks', project], ['evidence', record], ['depth', 'files']]) {
+    const rejected = assert.rejects(cli(...args), /State did not confirm/);
+    const { id } = await receive(tab);
+    await poll(tab, { ack: { id, ok: true }, state: { ...state, lens: 'tasks', lensProject: null } });
+    await rejected;
+  }
+});
+
+test('lens state exports only bounded identifiers and known coverage values', async t => {
+  const { cli, poll, state } = await sandbox(t);
+  const tab = randomUUID();
+  const records = Array.from({ length: 103 }, (_, i) => 'task:' + i);
+  const matches = records.map((_, i) => 'project:' + i);
+  await poll(tab, { state: { ...state, lens: 'unknown', lensProject: 'project:raw text', depth: 'bad',
+    evidence: 'some text', coverage: 'partial', records: [{ body: 'private' }, 'a/b', records[0], ...records],
+    matches: ['project:', 'wrong', matches[0], ...matches] } });
+  assert.deepEqual((await cli('state')).tabs[0].state, { ...state, path: null, project: null, focus: null,
+    records: records.slice(0, 100), matches: matches.slice(0, 100), coverage: 'partial' });
+});

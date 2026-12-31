@@ -26,6 +26,12 @@ Before picking another change, check the latest workflow and any outstanding acc
   2. Place node properties and edit actions in one mobile panel. Tap Server, edit its name, tap Done and reload. Check that the eighth node and its name persist.
   3. Check the editor and Lab View at 390 × 844, 844 × 390 and 768 × 1024. Verify the carpet and map controls by touch. Retain the desktop save and outage timeline checks.
 
+## v3.7–v4.0 · Project lenses and semantic depth
+
+- [x] Show project context with documented pillar bindings, decisions, open tasks, pending intake and explicit principle conflicts. Distinguish incomplete coverage.
+- [x] Show weekly commit counts and trace potential impact through indirect dependency routes.
+- [x] Let an external voice agent select a lens, inspect evidence and switch between context, architecture, files and limited code previews. Keep excerpts out of the [CLI bridge](README.md#project-lenses).
+
 ## v3.6 · Spatial Memory
 
 - [x] Preserve project positions across insertion, removal, return and reload. Keep a parallel track available for crowded rings.
