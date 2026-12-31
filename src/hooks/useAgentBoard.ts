@@ -5,7 +5,7 @@ import { fromJSONCanvas, toJSONCanvas } from '../utils/canvasConverter';
 import type { JSONCanvas } from '../types';
 
 type Snapshot = { canvas: JSONCanvas; revision: string };
-type Event = { version: string; message: string; mode?: ViewMode; focus?: string };
+type Event = { version: string; message: string; mode?: ViewMode; focus?: string; query?: string };
 const endpoint = '/api/agent-board';
 const currentCanvas = () => {
   const { nodes, edges } = store.getState();
@@ -42,6 +42,7 @@ export function mergeEdits(original: JSONCanvas, baseline: JSONCanvas, next: JSO
 export function useAgentBoard() {
   const { fitView } = useReactFlow();
   const base = useRef<(Snapshot & { rendered: JSONCanvas }) | null>(null);
+  const [filter,setFilter] = useState<{query:string;version:string}>()
   const [events, setEvents] = useState<string[]>([]);
   const log = (message: string) => setEvents(old => [message, ...old].slice(0, 30));
   const [offline, setOffline] = useState(false);
@@ -75,6 +76,7 @@ export function useAgentBoard() {
         if (changed) base.current = { ...data, rendered: currentCanvas() };
         if (event) {
           version = event.version;
+          if (typeof event.query==='string') setFilter({query:event.query,version})
           log(event.message);
         }
         const target = store.getState().nodes.find(n => n.id === data.view?.focus)?.id;
@@ -119,5 +121,5 @@ export function useAgentBoard() {
     } catch { setError('Save unconfirmed. Check the board and retry.'); }
     finally { setBusy(false); }
   }
-  return { events, offline, error, busy, save, editing };
+  return { filter, events, offline, error, busy, save, editing };
 }

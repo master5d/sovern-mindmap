@@ -181,6 +181,7 @@ function assertIn(kind: string, value: string, allowed: readonly string[]): void
 }
 
 export interface CreateNodeInput {
+  id?: string;
   label: string;
   layer: string;
   parentId?: string;
@@ -194,8 +195,12 @@ export function createCanvasNode(canvas: JSONCanvas, input: CreateNodeInput): JS
   if (input.parentId && !canvas.nodes.some((n) => n.id === input.parentId)) {
     throw new Error(`Parent node not found: ${input.parentId}`);
   }
+  const id = input.id ?? randomUUID();
+  if (!id.trim() || canvas.nodes.some(n => n.id === id)) throw new Error('Invalid or duplicate node ID');
+  if (input.parentId && canvas.edges.some(e => e.id === 'e-' + input.parentId + '-' + id))
+    throw new Error('Duplicate parent link ID');
   const node: JSONCanvasNode = {
-    id: randomUUID(),
+    id,
     type: 'text',
     x: Math.round(Math.random() * 500),
     y: Math.round(Math.random() * 500),
@@ -240,7 +245,8 @@ export function updateCanvasNode(canvas: JSONCanvas, nodeId: string, patch: Upda
 }
 
 function indexCanvas(canvas: JSONCanvas) {
-  return indexGraph(canvas.nodes, canvas.edges, e => [e.fromNode, e.toNode]);
+  const structural = canvas.edges.filter(e => !e.metadata?.['sovern:direction']);
+  return indexGraph(canvas.nodes, structural, e => [e.fromNode, e.toNode]);
 }
 
 export function readCanvasBranch(canvas: JSONCanvas, rootId: string): JSONCanvas {

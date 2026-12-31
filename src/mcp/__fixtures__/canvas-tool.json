@@ -1,0 +1,141 @@
+{
+  "name": "canvas",
+  "description": "List boards and codes, then read a board. Capture sets a session default metacode until stop or a board switch. Create a topic with label, update by id, link from and to IDs with direction and label, or place a snapshot by source_board, source_node, new id, x and y. Supply stable new IDs for retries.",
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "command": {
+        "type": "string",
+        "enum": [
+          "boards",
+          "codes",
+          "read",
+          "search",
+          "filter",
+          "capture",
+          "stop",
+          "create",
+          "update",
+          "link",
+          "place"
+        ]
+      },
+      "board": {
+        "type": "string",
+        "description": "Configured ID from boards. Required except for boards and codes."
+      },
+      "revision": {
+        "type": "string",
+        "description": "Exact revision from read. Required for create, update, link and place."
+      },
+      "id": {
+        "type": "string",
+        "description": "Target ID for update. New ID for create, link or place. Repeated IDs fail."
+      },
+      "metacode": {
+        "type": "string",
+        "enum": [
+          "action",
+          "activity",
+          "aim",
+          "argument",
+          "catalyst",
+          "closed",
+          "con",
+          "decision",
+          "event",
+          "example",
+          "experience",
+          "feedback",
+          "future dev",
+          "good practice",
+          "group",
+          "idea",
+          "implication",
+          "insight",
+          "intention",
+          "knowledge",
+          "list",
+          "location",
+          "media",
+          "metamap",
+          "model",
+          "need",
+          "note",
+          "open issue",
+          "opportunity",
+          "person",
+          "perspective",
+          "platform",
+          "pro",
+          "problem",
+          "process",
+          "project",
+          "question",
+          "reference",
+          "research",
+          "resource",
+          "role",
+          "status",
+          "story",
+          "subject",
+          "task",
+          "tool",
+          "trajectory",
+          "wildcard"
+        ]
+      },
+      "set": {
+        "type": "string",
+        "enum": [
+          "all",
+          "thinking",
+          "planning",
+          "people",
+          "knowledge"
+        ]
+      },
+      "custom": {
+        "type": "string",
+        "description": "Comma-separated capture suggestions. Use instead of set."
+      },
+      "query": {
+        "type": "string",
+        "description": "search returns matches. filter changes the open view, empty string clears it."
+      },
+      "label": {
+        "type": "string"
+      },
+      "from": {
+        "type": "string"
+      },
+      "to": {
+        "type": "string"
+      },
+      "direction": {
+        "type": "string",
+        "enum": [
+          "from-to",
+          "both"
+        ]
+      },
+      "source_board": {
+        "type": "string",
+        "description": "Configured source ID for a text snapshot on another board."
+      },
+      "source_node": {
+        "type": "string"
+      },
+      "x": {
+        "type": "number"
+      },
+      "y": {
+        "type": "number"
+      }
+    },
+    "required": [
+      "command"
+    ],
+    "additionalProperties": false
+  }
+}

@@ -1,3 +1,5 @@
+import { SynapseEdge } from './components/SynapseEdge';
+import { NodeCode, TopicEditing, useSemanticCanvas } from './components/SemanticCanvas';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { useAgentBoard } from './hooks/useAgentBoard';
 import './workspace.css';
@@ -52,11 +54,17 @@ import { SHAPE_KINDS, ShapeKind, AppNode } from './types';
 
 const LabView = lazy(() => import('./lab/LabView'));
 
+function withCode(Component:React.ComponentType<any>) {
+  return function TopicNode(props:React.ComponentProps<typeof SOVERNNode>) {
+    return <><Component {...props}/><NodeCode data={props.data} id={props.id} selected={props.selected}/></>
+  }
+}
+const edgeTypes = { synapse: SynapseEdge };
 const nodeTypes = {
-  sovern: SOVERNNode,
+  sovern: withCode(SOVERNNode),
   lane: LaneNode,
-  shape: ShapeNode,
-  artifact: ArtifactNode,
+  shape: withCode(ShapeNode),
+  artifact: withCode(ArtifactNode),
 };
 
 // Stable no-op so learn mode (read-only) can detach React Flow's change handlers
@@ -226,7 +234,10 @@ function Flow() {
   const isCanvasView = viewMode === 'mindmap' || viewMode === 'diagram';
   // Learn mode is read-only: the editor's authoring keys (Tab/Enter/F2/Delete/paste)
   // must be gated off so a stray keypress can't mutate the graph or undo history.
-  useGraphKeyboard(boardsReady && isCanvasView && !learnMode && !labOpen);
+  const board = useWorkflowStore(s=>s.activeBoardId)
+  const semantic = useSemanticCanvas(boardsReady && viewMode==='mindmap' && !learnMode &&
+    !presentationMode && !labOpen,board,agent.filter)
+  useGraphKeyboard(boardsReady && isCanvasView && !learnMode && !labOpen && !semantic.modal);
   // Gated inbox poll: ingests onto the Design Review board only; returns the
   // live count of artifacts awaiting a decision for the review-tab badge.
   const pendingCount = useArtifactInbox();
@@ -246,6 +257,10 @@ function Flow() {
   const foldVisibleEdges = selectVisibleEdges({ nodes, edges: displayEdges, collapsedIds });
   const visibleNodes = applyMarkVisibility(foldVisibleNodes, markThreshold, markShowRefuted);
   const visibleDisplayEdges = applyMarkVisibility(foldVisibleEdges, markThreshold, markShowRefuted).map((e) => {
+    if (e.data?.direction) {
+      const arrow={type:MarkerType.ArrowClosed,width:15,height:15,color:'var(--accent)'}
+      e={...e,type:'synapse',markerEnd:arrow,markerStart:e.data.direction==='both'?arrow:undefined}
+    }
     const mark = e.data?.mark;
     return isKnownMark(mark) ? { ...e, style: { ...e.style, stroke: markColorVar(mark) } } : e;
   });
@@ -258,18 +273,19 @@ function Flow() {
   const learnVisible = learn ? selectVisibleUpToStep(learn.order, learnStep) : null;
   const currentLearnId = learn ? learn.order[Math.min(learnStep, learn.total) - 1] : null;
 
+  const matches = semantic.matching
   const renderNodes = learnVisible
     ? visibleNodes.map((nd) =>
         learnVisible.has(nd.id)
           ? { ...nd, data: { ...nd.data, __current: nd.id === currentLearnId } }
           : { ...nd, hidden: true },
       )
-    : visibleNodes;
+    : matches ? visibleNodes.map(n=>matches.has(n.id)?n:{...n,hidden:true}) : visibleNodes;
   const renderEdges = learnVisible
     ? visibleDisplayEdges.map((e) =>
         learnVisible.has(e.source) && learnVisible.has(e.target) ? e : { ...e, hidden: true },
       )
-    : visibleDisplayEdges;
+    : matches ? visibleDisplayEdges.map(e=>matches.has(e.source) && matches.has(e.target)?e:{...e,hidden:true}) : visibleDisplayEdges;
 
   // Drag-from-library: drop a shape swatch onto the MindMap canvas → standalone node at the cursor.
   const onCanvasDragOver = (e: React.DragEvent) => {
@@ -346,14 +362,20 @@ function Flow() {
         </aside>}
       </>}
       {tools && prompt && import.meta.env.MODE !== 'demo' && <AiPromptBar notify={notify} />}
+      {semantic.controls}
+      <TopicEditing.Provider value={semantic.edit}>
       <ReactFlow
+        onDoubleClickCapture={semantic.doubleClick}
+        onEdgeDoubleClick={semantic.editLink}
+        zoomOnDoubleClick={!semantic.edit}
         nodes={renderNodes}
+        edgeTypes={edgeTypes}
         edges={renderEdges}
         onNodesChange={learnMode || labOpen ? NOOP : onNodesChange}
         onEdgesChange={learnMode || labOpen ? NOOP : onEdgesChange}
         onConnect={learnMode || labOpen ? NOOP : c => { useWorkflowStore.getState().enterEditMode(); onConnect(c); }}
         onNodeClick={(_, node) => useWorkflowStore.getState().setSelectedNode(node.id)}
-        deleteKeyCode={labOpen || shared ? null : 'Backspace'}
+        deleteKeyCode={labOpen || shared || semantic.modal || !!matches ? null : 'Backspace'}
         panActivationKeyCode={labOpen ? null : 'Space'}
         onDragOver={onCanvasDragOver}
         onDrop={onCanvasDrop}
@@ -367,6 +389,7 @@ function Flow() {
         <Background color={resolved === 'dark' ? '#1e293b' : '#cbd5e1'} variant={'dots' as any} gap={20} size={2} />
         {!presentationMode && <Controls className="bg-surface/80 border-edge fill-[var(--text-primary)]" />}
       </ReactFlow>
+      </TopicEditing.Provider>
 
       {/* DOM-вью поверх canvas (полностью перекрывают его); canvas — только mindmap */}
       {viewMode === 'kanban' && <KanbanBoard />}

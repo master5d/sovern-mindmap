@@ -10,6 +10,9 @@ import { buildServer } from './serverFactory';
 
 const golden = JSON.parse(readFileSync(new URL('./__fixtures__/server-v1-golden.json', import.meta.url), 'utf8'));
 
+const canvasTool = JSON.parse(readFileSync(new URL('./__fixtures__/canvas-tool.json', import.meta.url), 'utf8'));
+const toolsWithCanvas = [...golden.tools, canvasTool];
+
 const UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/g;
 const norm = (v: unknown) =>
   JSON.parse(
@@ -116,7 +119,7 @@ describe('sovern-canvas protocol, 2026-07-28 wire', () => {
   it('tools/list carries the cache fields the revision makes mandatory', async () => {
     const { body } = await post('tools/list');
     expect(body.result).toMatchObject({ ttlMs: 0, cacheScope: 'private' });
-    expect(body.result.tools).toEqual(golden.tools);
+    expect(body.result.tools).toEqual(toolsWithCanvas);
   });
 });
 
@@ -147,10 +150,26 @@ describe.each(ERAS)('sovern-canvas protocol, era $era', ({ revision, serverMeta,
     expect(conn.client.getServerCapabilities()).toEqual(golden.initialize.capabilities);
   });
 
-  it('lists exactly the eight tools of the v1 server, schemas unchanged', async () => {
+  it('preserves the eight v1 tools and appends only the canvas contract', async () => {
     const { tools } = await conn.client.listTools();
-    expect(tools.map((t) => t.name)).toEqual(golden.tools.map((t: { name: string }) => t.name));
-    expect(JSON.parse(JSON.stringify(tools))).toEqual(golden.tools);
+    expect(tools.map((t) => t.name)).toEqual(toolsWithCanvas.map((t: { name: string }) => t.name));
+    expect(JSON.parse(JSON.stringify(tools))).toEqual(toolsWithCanvas);
+  });
+
+  it('exposes the revision-checked canvas contract over the negotiated transport', async () => {
+    const call = async (command: string, args: Record<string, unknown> = {}) => {
+      const response = await conn.client.callTool({ name: 'canvas', arguments: { command, ...args } });
+      expect(response.isError).not.toBe(true);
+      return JSON.parse((response.content as { text: string }[])[0].text);
+    };
+    await conn.client.callTool({ name: 'create_node', arguments: { label: 'Initial', layer: 'projects' } });
+    const board = (await call('boards')).boards[0].id;
+    const { revision } = await call('read', { board });
+    const created = await call('create', { board, revision, id: 'topic', label: 'idea:Example' });
+    expect(created.result).toMatchObject({ id: 'topic', text: 'Example', metadata: { 'sovern:metacode': 'idea' } });
+    expect(await call('search', { board, query: 'idea:' })).toMatchObject({ result: [{ id: 'topic' }] });
+    expect(await conn.client.callTool({ name: 'canvas', arguments: { command: 'update', board,
+      id: 'topic', revision, metacode: 'task' } })).toMatchObject({ isError: true });
   });
 
   it('writes through to the board: create_node and update_node are visible to read_graph and on disk', async () => {

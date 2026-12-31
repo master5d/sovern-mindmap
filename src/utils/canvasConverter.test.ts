@@ -5,6 +5,82 @@ import { Node, Edge } from '@xyflow/react';
 import { toJSONCanvas, fromJSONCanvas } from './canvasConverter';
 import { SOVERNNodeData, JSONCanvas } from '../types';
 import { MARK_IDS } from './evidenceMarks';
+import { canvasCodes } from '../shared/canvasCodes';
+
+describe('semantic canvas persistence', () => {
+  const origin = { board: 'first', node: 'original' };
+  const roundTrip = (input: JSONCanvas) => {
+    const graph = fromJSONCanvas(JSON.parse(JSON.stringify(input)));
+    return JSON.parse(JSON.stringify(toJSONCanvas(graph.nodes, graph.edges))) as JSONCanvas;
+  };
+
+  it('keeps all 48 topic codes independent of placement, status, marks and node type', () => {
+    const nodes: JSONCanvas['nodes'] = canvasCodes.map((code, index) => ({
+      id: String(index), type: 'text', text: 'Topic', x: index, y: 12 - index, width: 210, height: 90,
+      metadata: {
+        'sovern:metacode': code, 'sovern:origin': origin,
+        'sovern:status': 'active', 'sovern:mark': 'measured', 'foreign:flag': true,
+        ...(index % 3 === 1 && { 'mm:shape': 'note', 'sovern:budget': 42 }),
+        ...(index % 3 === 2 && { 'mm:artifact': { artifactId: 'a', name: 'Topic', code: 'X', status: 'approved' } }),
+      },
+    }));
+    const graph = fromJSONCanvas({ nodes, edges: [] });
+    expect(graph.nodes).toHaveLength(48);
+    graph.nodes.forEach(({ type, data }, i) => {
+      expect(type).toBe(['sovern', 'shape', 'artifact'][i % 3]);
+      expect(data.metacode).toBe(canvasCodes[i]);
+      expect(data.origin).toEqual(origin);
+      expect(data.origin).not.toBe(origin);
+    });
+    const canvas = roundTrip({ nodes, edges: [] });
+    expect(canvas.nodes).toMatchObject(nodes);
+    expect(canvas.edges).toEqual([]);
+  });
+
+  it.each(['file', 'group', 'link'] as const)('does not turn an imported %s into a text node', type => {
+    const node = {
+      id: 'a', type, x: 10, y: 25, width: 234, height: 88,
+      ...(type === 'file' && { file: 'notes.md' }),
+      ...(type === 'link' && { url: 'https://example.org' }),
+      ...(type === 'group' && { label: 'Group' }),
+      metadata: { 'sovern:metacode': 'idea' as const, 'other:name': 'value' },
+    };
+    expect(roundTrip({ nodes: [node], edges: [] }).nodes[0]).toMatchObject(node);
+  });
+
+  it.each(['from-to', 'both'] as const)('preserves %s direction, label and independent evidence', direction => {
+    const edge = {
+      id: 'e', fromNode: 'argument', toNode: 'second', label: 'opposes', fromSide: 'right' as const,
+      metadata: { 'sovern:direction': direction, 'sovern:mark': 'refuted', 'other:flag': 1 },
+    };
+    const canvas = { nodes: [], edges: [edge] };
+    const rf = fromJSONCanvas(canvas).edges[0];
+    expect(rf.data).toMatchObject({ direction, mark: 'refuted' });
+    expect(rf.markerEnd).toMatchObject({ type: 'arrowclosed' });
+    if (direction === 'both') expect(rf.markerStart).toMatchObject({ type: 'arrowclosed' });
+    else expect(rf.markerStart).toBeUndefined();
+    expect(roundTrip(canvas).edges).toEqual([edge]);
+  });
+
+  it('does not synthesize defaults, restore cleared fields or activate malformed metadata', () => {
+    const canvas = toJSONCanvas([shapeNode()], [{ id: 'e', source: 'a', target: 'b' }]);
+    expect(canvas.nodes[0].metadata).not.toHaveProperty('sovern:metacode');
+    expect(canvas.edges[0].metadata).toBeUndefined();
+    const graph = fromJSONCanvas(canvas);
+    expect(graph.nodes[0].data).not.toHaveProperty('origin');
+    expect(graph.edges[0].markerEnd).toBeUndefined();
+    Object.assign(canvas.nodes[0].metadata!, { 'sovern:metacode': 'made-up', 'sovern:origin': { board: 'a', node: ' ' } });
+    Object.assign(canvas.edges[0], { metadata: { 'sovern:direction': 'back' } });
+    const clean = roundTrip(canvas);
+    expect(clean.nodes[0].metadata).not.toHaveProperty('sovern:origin');
+    expect(clean.nodes[0].metadata).not.toHaveProperty('sovern:metacode');
+    expect(clean.edges[0].metadata).toBeUndefined();
+    canvas.nodes[0].metadata!['sovern:metacode'] = 'idea';
+    const restored = fromJSONCanvas(canvas);
+    delete restored.nodes[0].data.metacode;
+    expect(toJSONCanvas(restored.nodes, []).nodes[0].metadata).not.toHaveProperty('sovern:metacode');
+  });
+});
 
 const shapeNode = (): Node<SOVERNNodeData> => ({
   id: 's1', type: 'shape', position: { x: 10, y: 20 },

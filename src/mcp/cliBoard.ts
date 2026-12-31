@@ -79,6 +79,7 @@ export const modes = ['mindmap', 'diagram', 'matrix', 'timeline', 'kanban', 'out
 export interface BoardView {
   mode?: typeof modes[number];
   focus?: string;
+  query?: string;
   version: string;
   message: string;
 }
@@ -89,13 +90,14 @@ export function readView(path: string): BoardView | null {
   const view = JSON.parse(readFileSync(file, 'utf8'));
   if (typeof view?.version !== 'string' || typeof view.message !== 'string'
       || (view.mode !== undefined && !modes.includes(view.mode))
+      || (view.query !== undefined && typeof view.query !== 'string')
       || (view.focus !== undefined && typeof view.focus !== 'string')) {
     throw new Error('Invalid board view');
   }
   return view;
 }
 
-export function changeView(path: string, patch: Pick<BoardView, 'focus' | 'mode'>, message: string, expected?: string) {
+export function changeView(path: string, patch: Pick<BoardView, 'focus' | 'mode' | 'query'>, message: string, expected?: string) {
   return withFileLock(path, () => {
     const { canvas, revision } = readBoard(path);
     if (expected !== undefined) checkRevision(expected, revision);
@@ -103,6 +105,7 @@ export function changeView(path: string, patch: Pick<BoardView, 'focus' | 'mode'
       throw new Error('Node not found or ambiguous: ' + patch.focus);
     }
     const next = { ...readView(path), ...patch, version: randomUUID(), message };
+    if (patch.query !== undefined && !patch.focus) delete next.focus;
     if (next.focus && !canvas.nodes.some(node => node.id === next.focus)) delete next.focus;
     writeTextAtomic(path + '.view.json', JSON.stringify(next), 0o600);
     const result = readView(path);

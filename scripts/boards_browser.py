@@ -38,6 +38,57 @@ def serve(route, delay_boards=False):
         route.fulfill(status=404, body="")
 
 
+def check_topics(browser):
+    page = browser.new_page(viewport={"width": 1366, "height": 768}, service_workers="block")
+    page.set_default_timeout(10000)
+    errors = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.route("**/*", serve)
+    page.add_init_script(SEED)
+    page.goto(ORIGIN)
+    expect(page.get_by_role("tab", name="Board a")).to_be_visible()
+    page.mouse.dblclick(300, 240)
+    picker = page.locator("dialog.topic-picker")
+    expect(picker).to_be_visible()
+    field = picker.get_by_label("Topic", exact=True)
+    field.fill("First idea")
+    first = picker.locator(".topic-choices [aria-pressed=true]").get_attribute("data-code")
+    field.press("Tab")
+    other = picker.locator(".topic-choices [aria-pressed=true]").get_attribute("data-code")
+    assert first != other
+    field.press("Enter")
+    badge = page.locator(".topic-badge")
+    expect(badge).to_have_attribute("data-code", other)
+    badge.click()
+    expect(field).to_have_value("First idea")
+    field.press("Shift+Tab")
+    field.press("Enter")
+    expect(badge).to_have_attribute("data-code", first)
+    page.get_by_title("New topic", exact=True).click()
+    field.fill("Second topic")
+    field.press("Enter")
+    expect(badge).to_have_count(2)
+    page.get_by_title("New synapse").click()
+    dialog = page.get_by_role("dialog", name="Synapse")
+    dialog.get_by_role("combobox", name="From").select_option(index=1)
+    dialog.get_by_role("combobox", name="To", exact=True).select_option(index=2)
+    dialog.get_by_label("Relation").fill("supports")
+    dialog.get_by_label("Both directions").check()
+    dialog.get_by_text("Save link").click()
+    expect(page.locator(".react-flow__edge")).to_have_count(1)
+    page.get_by_title("Filter topics").click()
+    page.get_by_label("Search topics").fill(first+":First")
+    expect(badge).to_have_count(1)
+    page.get_by_role("button", name="Done", exact=True).click()
+    page.reload()
+    expect(badge).to_have_count(2)
+    expect(page.locator(".react-flow__edge")).to_have_count(1)
+    expect(page.get_by_text("supports", exact=True)).to_be_visible()
+    assert not errors, errors
+    page.close()
+    print("Metacode picker, synapse and reload with filtered nodes OK")
+
+
 def check(browser):
     page = browser.new_page(viewport={"width": 1366, "height": 768}, service_workers="block")
     errors = []
@@ -168,5 +219,6 @@ if __name__ == "__main__":
     with sync_playwright() as playwright:
         with launch(playwright, args.channel) as browser:
             check(browser)
+            check_topics(browser)
             if args.measure > 0:
                 measure(browser, args.measure)

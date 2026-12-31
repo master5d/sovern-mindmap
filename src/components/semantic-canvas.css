@@ -1,0 +1,32 @@
+.semantic-tools,.synapse-dialog {
+  background:var(--bg-surface); color:var(--text-primary); border:1px solid var(--border);
+  box-shadow:0 4px 20px #0f172a14; border-radius:14px; font-size:13px;
+}
+.semantic-tools {
+  display:flex; align-items:center; padding:4px; gap:3px; z-index:22;
+  position:absolute; left:50%; bottom:78px; transform:translateX(-50%); max-width:94%; overflow-x:auto;
+}
+.semantic-tools button,.synapse-dialog button,.assign-code {
+  display:inline-flex; align-items:center; justify-content:center; padding:8px;
+  border-radius:9px; cursor:pointer; color:var(--text-primary);
+}
+.semantic-tools button:hover,.semantic-tools button[aria-pressed=true],.synapse-dialog button:hover,.assign-code {
+  background:var(--bg-hover); color:var(--accent)
+}
+.semantic-tools button:disabled,.synapse-dialog button:disabled {opacity:.45;cursor:default}
+.semantic-tools input,.semantic-tools select,.synapse-dialog select,.synapse-dialog input:not([type=checkbox]){
+  padding:6px 8px; border:1px solid var(--border); border-radius:7px;
+  background:var(--bg-surface); color:var(--text-primary); min-width:0
+}
+.semantic-tools input {width:145px}
+.node-code {position:absolute; top:-12px; left:-12px; z-index:5}
+.assign-code {border:1px solid var(--border);padding:6px}
+.synapse-dialog {padding:20px;width:min(350px,94vw); margin:auto}
+.synapse-dialog::backdrop {background:#11182745}
+.synapse-dialog form {display:grid; gap:14px}
+.synapse-dialog form strong {font-size:16px}
+.synapse-dialog label {display:block;min-width:0}
+.synapse-dialog select,.synapse-dialog input:not([type=checkbox]) {display:block;width:100%;margin-top:5px}
+.synapse-dialog form>div {display:flex;justify-content:flex-end;gap:6px}
+.synapse-dialog button:last-child {background:var(--accent);color:white}
+@media(max-width:640px){.semantic-tools {bottom:110px;width:max-content}.semantic-tools input{width:95px}}

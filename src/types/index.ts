@@ -2,6 +2,15 @@ import {
   Node as RFNode,
   Edge as RFEdge
 } from '@xyflow/react';
+import type { CanvasCode } from './canvasCodes.js';
+
+export type CanvasOrigin = { board: string; node: string };
+export type CanvasDirection = 'from-to' | 'both';
+
+export interface CanvasTopic {
+  metacode?: CanvasCode;
+  origin?: CanvasOrigin;
+}
 
 export type SOVERNLayer =
   | 'human'
@@ -44,7 +53,7 @@ export function humanizeShape(kind: ShapeKind): string {
   return s.charAt(0).toUpperCase() + s.slice(1);
 }
 
-export interface SOVERNNodeData {
+export interface SOVERNNodeData extends CanvasTopic {
   label: string;
   layer: SOVERNLayer;
   status: NodeStatus;
@@ -82,7 +91,7 @@ export interface ArtifactVibe {
   view: string;
 }
 
-export interface ArtifactNodeData {
+export interface ArtifactNodeData extends CanvasTopic {
   artifactId: string;          // = inbox id
   code: string;
   name?: string;
@@ -110,7 +119,10 @@ export interface JSONCanvasNode {
   text?: string;
   file?: string;
   url?: string;
-  metadata?: Record<string, any>;
+  metadata?: Record<string, any> & {
+    'sovern:metacode'?: CanvasCode;
+    'sovern:origin'?: CanvasOrigin;
+  };
 }
 
 export interface JSONCanvasEdge {
@@ -120,7 +132,7 @@ export interface JSONCanvasEdge {
   toNode: string;
   toSide?: 'top' | 'right' | 'bottom' | 'left';
   label?: string;
-  metadata?: Record<string, any>;
+  metadata?: Record<string, any> & { 'sovern:direction'?: CanvasDirection };
 }
 
 export interface JSONCanvas {

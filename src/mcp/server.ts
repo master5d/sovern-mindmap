@@ -1,5 +1,6 @@
 import { serveStdio } from "@modelcontextprotocol/server/stdio";
 import { CanvasFileStore, resolveBoardPath } from "./canvasFileStore.js";
+import { resolveBoardPaths } from './boardSources.js';
 import { buildServer } from "./serverFactory.js";
 
 const store = new CanvasFileStore(resolveBoardPath());
@@ -12,7 +13,8 @@ async function main() {
         "the first mutation will create it"
     );
   }
-  serveStdio(() => buildServer(store), { onerror: (e) => console.error("sovern-mindmap-server:", e) });
+  const boards = resolveBoardPaths().paths;
+  serveStdio(() => buildServer(store, boards), { onerror: (e) => console.error("sovern-mindmap-server:", e) });
 }
 
 main().catch((e) => {

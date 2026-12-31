@@ -1,6 +1,45 @@
-import type { Node, Edge } from '@xyflow/react';
-import type { JSONCanvas, JSONCanvasNode, JSONCanvasEdge, SOVERNNodeData, ArtifactNodeData } from '../types/index.js';
+import type { Node, Edge, MarkerType } from '@xyflow/react';
+import type { JSONCanvas, JSONCanvasNode, JSONCanvasEdge, SOVERNNodeData, ArtifactNodeData, CanvasOrigin, CanvasDirection, CanvasTopic } from '../types/index.js';
+import { isCanvasCode } from '../shared/canvasCodes.js';
 import { isKnownMark } from './evidenceMarks.js';
+
+// This module also runs in the MCP process, without a React runtime.
+const arrow = () => ({ type: 'arrowclosed' as MarkerType.ArrowClosed, width: 16, height: 16 });
+const isDirection = (value: unknown): value is CanvasDirection => value === 'from-to' || value === 'both';
+
+function readTopic(metacode: unknown, source: unknown): CanvasTopic {
+  const topic: CanvasTopic = {};
+  if (isCanvasCode(metacode)) topic.metacode = metacode;
+  if (source && typeof source === 'object' && !Array.isArray(source)) {
+    const { board, node } = source as Partial<CanvasOrigin>;
+    if (typeof board === 'string' && board.trim() && typeof node === 'string' && node.trim()) {
+      topic.origin = { board, node };
+    }
+  }
+  return topic;
+}
+
+function topicMetadata(data: CanvasTopic) {
+  const { metacode, origin } = readTopic(data.metacode, data.origin);
+  return {
+    ...(metacode && { 'sovern:metacode': metacode }),
+    ...(origin && { 'sovern:origin': origin }),
+  };
+}
+
+// Keep foreign fields separate so removing a known mark or metacode cannot
+// bring it back from an older copy of the metadata on the next save.
+function foreignMetadata(metadata: Record<string, unknown> | undefined, known: string[]) {
+  if (!metadata) return {};
+  const extra = Object.fromEntries(Object.entries(metadata).filter(([key]) => !known.includes(key)));
+  return Object.keys(extra).length ? { canvasMetadata: extra } : {};
+}
+
+const topicKeys = ['sovern:metacode', 'sovern:origin'];
+const artifactKeys = ['artifactId', 'code', 'name', 'variantGroup', 'status', 'projectDir'];
+const nodeKeys = [...topicKeys, 'sovern:mark', 'mm:shape', 'mm:step', 'mm:note',
+  'sovern:layer', 'sovern:status', 'sovern:budget', 'sovern:agent', 'sovern:dates',
+  'sovern:impact', 'sovern:urgency', 'sovern:created', 'feedback'];
 
 /**
  * Converts React Flow nodes and edges to Obsidian-compatible JSON Canvas format.
@@ -10,9 +49,18 @@ import { isKnownMark } from './evidenceMarks.js';
  */
 export const toJSONCanvas = (nodes: Node<SOVERNNodeData>[], edges: Edge[]): JSONCanvas => {
   const canvasNodes: JSONCanvasNode[] = nodes.map((node) => {
+    const original = node.data.canvasFields;
+    const geometry = {
+      id: node.id,
+      x: Math.round(node.position.x),
+      y: Math.round(node.position.y),
+      width: node.measured?.width || original?.width || 150,
+      height: node.measured?.height || original?.height || 60,
+    };
     if ((node.type as string) === 'artifact') {
       const data = node.data as unknown as ArtifactNodeData;
       const artifactMeta: Record<string, unknown> = {
+        ...node.data.artifactFields,
         artifactId: data.artifactId,
         code: data.code,
       };
@@ -21,26 +69,23 @@ export const toJSONCanvas = (nodes: Node<SOVERNNodeData>[], edges: Edge[]): JSON
       if (data.status !== undefined) artifactMeta.status = data.status;
       if (data.projectDir !== undefined) artifactMeta.projectDir = data.projectDir;
       return {
-        id: node.id,
+        ...original,
+        ...geometry,
         type: 'text',
-        x: Math.round(node.position.x),
-        y: Math.round(node.position.y),
-        width: node.measured?.width || 150,
-        height: node.measured?.height || 60,
+        ...(typeof data.color === 'string' && { color: data.color }),
         text: data.name ?? 'Artifact',
-        metadata: { 'mm:artifact': artifactMeta },
+        metadata: { ...node.data.canvasMetadata, 'mm:artifact': artifactMeta, ...topicMetadata(data) },
       };
     }
     const data = node.data as SOVERNNodeData;
     const canvasNode: JSONCanvasNode = {
-      id: node.id,
-      type: 'text', // Default to text for standard nodes
-      x: Math.round(node.position.x),
-      y: Math.round(node.position.y),
-      width: node.measured?.width || 150,
-      height: node.measured?.height || 60,
-      text: data.label,
+      ...original,
+      ...geometry,
+      type: original?.type ?? 'text',
+      ...(original?.type && original.type !== 'text' && !data.label ? {} : { text: data.label }),
       metadata: {
+        ...data.canvasMetadata,
+        ...topicMetadata(data),
         'sovern:layer': data.layer,
         'sovern:status': data.status,
         'sovern:budget': data.budget,
@@ -63,12 +108,18 @@ export const toJSONCanvas = (nodes: Node<SOVERNNodeData>[], edges: Edge[]): JSON
   const canvasEdges: JSONCanvasEdge[] = edges.map((edge) => {
     const mark = (edge.data as Record<string, unknown> | undefined)?.mark;
     const canvasEdge: JSONCanvasEdge = {
+      ...edge.data?.canvasFields as Partial<JSONCanvasEdge>,
       id: edge.id,
       fromNode: edge.source,
       toNode: edge.target,
       label: edge.label as string,
     };
-    if (isKnownMark(mark)) canvasEdge.metadata = { 'sovern:mark': mark };
+    if (edge.data?.canvasMetadata) canvasEdge.metadata = { ...edge.data.canvasMetadata as Record<string, unknown> };
+    if (isKnownMark(mark)) canvasEdge.metadata = { ...canvasEdge.metadata, 'sovern:mark': mark };
+    const direction = edge.data?.direction;
+    if (isDirection(direction)) {
+      canvasEdge.metadata = { ...canvasEdge.metadata, 'sovern:direction': direction };
+    }
     return canvasEdge;
   });
 
@@ -86,13 +137,21 @@ export const toJSONCanvas = (nodes: Node<SOVERNNodeData>[], edges: Edge[]): JSON
  */
 export const fromJSONCanvas = (canvas: JSONCanvas): { nodes: Node<SOVERNNodeData>[]; edges: Edge[] } => {
   const nodes: Node<SOVERNNodeData>[] = canvas.nodes.map((node) => {
-    const artifact = node.metadata?.['mm:artifact'];
+    const topic = readTopic(node.metadata?.['sovern:metacode'], node.metadata?.['sovern:origin']);
+    const { id, x, y, text, metadata, color, ...canvasFields } = node;
+    const artifact = metadata?.['mm:artifact'];
     if (artifact) {
+      const artifactFields = foreignMetadata(artifact, artifactKeys).canvasMetadata;
       const artifactNode = {
-        id: node.id,
+        id,
         type: 'artifact',
-        position: { x: node.x, y: node.y },
+        position: { x, y },
         data: {
+          ...topic,
+          canvasFields,
+          ...(color && { color }),
+          ...(artifactFields && { artifactFields }),
+          ...foreignMetadata(metadata, [...topicKeys, 'mm:artifact']),
           artifactId: artifact.artifactId,
           code: artifact.code,
           name: artifact.name,
@@ -103,45 +162,32 @@ export const fromJSONCanvas = (canvas: JSONCanvas): { nodes: Node<SOVERNNodeData
       };
       return artifactNode as unknown as Node<SOVERNNodeData>;
     }
-    const rawMark = node.metadata?.['sovern:mark'];
+    const rawMark = metadata?.['sovern:mark'];
     const mark = isKnownMark(rawMark) ? rawMark : undefined;
-    const shape = node.metadata?.['mm:shape'];
-    if (shape) {
-      return {
-        id: node.id,
-        type: 'shape',
-        position: { x: node.x, y: node.y },
-        data: {
-          label: node.text || '',
-          layer: node.metadata?.['sovern:layer'] || 'projects',
-          status: node.metadata?.['sovern:status'] || 'idle',
-          shape,
-          color: node.color,
-          mark,
-          step: typeof node.metadata?.['mm:step'] === 'number' ? node.metadata['mm:step'] : undefined,
-          note: typeof node.metadata?.['mm:note'] === 'string' ? node.metadata['mm:note'] : undefined,
-        },
-      };
-    }
+    const shape = metadata?.['mm:shape'];
     return {
-      id: node.id,
-      type: 'sovern',
-      position: { x: node.x, y: node.y },
+      id,
+      type: shape ? 'shape' : 'sovern',
+      position: { x, y },
       data: {
-        label: node.text || '',
-        layer: node.metadata?.['sovern:layer'] || 'projects',
-        status: node.metadata?.['sovern:status'] || 'idle',
-        budget: node.metadata?.['sovern:budget'],
-        agent: node.metadata?.['sovern:agent'],
-        dates: node.metadata?.['sovern:dates'],
-        impact: node.metadata?.['sovern:impact'],
-        urgency: node.metadata?.['sovern:urgency'],
-        created: node.metadata?.['sovern:created'],
-        feedback: node.metadata?.['feedback'],
-        color: node.color,
+        ...topic,
+        canvasFields,
+        ...foreignMetadata(metadata, nodeKeys),
+        ...(shape && { shape }),
+        label: text || '',
+        layer: metadata?.['sovern:layer'] || 'projects',
+        status: metadata?.['sovern:status'] || 'idle',
+        budget: metadata?.['sovern:budget'],
+        agent: metadata?.['sovern:agent'],
+        dates: metadata?.['sovern:dates'],
+        impact: metadata?.['sovern:impact'],
+        urgency: metadata?.['sovern:urgency'],
+        created: metadata?.['sovern:created'],
+        feedback: metadata?.['feedback'],
+        color,
         mark,
-        step: typeof node.metadata?.['mm:step'] === 'number' ? node.metadata['mm:step'] : undefined,
-        note: typeof node.metadata?.['mm:note'] === 'string' ? node.metadata['mm:note'] : undefined,
+        step: typeof metadata?.['mm:step'] === 'number' ? metadata['mm:step'] : undefined,
+        note: typeof metadata?.['mm:note'] === 'string' ? metadata['mm:note'] : undefined,
       },
     };
   });
@@ -149,12 +195,23 @@ export const fromJSONCanvas = (canvas: JSONCanvas): { nodes: Node<SOVERNNodeData
   const edges: Edge[] = canvas.edges.map((edge) => {
     const rawMark = edge.metadata?.['sovern:mark'];
     const mark = isKnownMark(rawMark) ? rawMark : undefined;
+    const rawDirection = edge.metadata?.['sovern:direction'];
+    const direction = isDirection(rawDirection) ? rawDirection : undefined;
+    const { id, fromNode, toNode, label, metadata, ...fields } = edge;
+    const data = {
+      ...foreignMetadata(metadata, ['sovern:mark', 'sovern:direction']),
+      ...(Object.keys(fields).length && { canvasFields: fields }),
+      ...(mark && { mark }),
+      ...(direction && { direction }),
+    };
     return {
-      id: edge.id,
-      source: edge.fromNode,
-      target: edge.toNode,
-      label: edge.label,
-      ...(mark ? { data: { mark } } : {}),
+      id,
+      source: fromNode,
+      target: toNode,
+      label,
+      ...(Object.keys(data).length ? { data } : {}),
+      ...(direction && { markerEnd: arrow() }),
+      ...(direction === 'both' && { markerStart: arrow() }),
     };
   });
 

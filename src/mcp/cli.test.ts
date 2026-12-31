@@ -53,6 +53,7 @@ it('rejects stale UI or CLI writes and restores exactly one matching snapshot', 
   const { revision } = write('update', 'one', '--label', 'New');
   expect(() => saveBoard(board, before.revision, before.canvas)).toThrow(RevisionConflict);
   expect(() => cli('delete', 'two', '--revision', before.revision)).toThrow(RevisionConflict);
+  if (!revision) throw new Error('Update did not return a revision');
   expect(cli('undo', '--revision', revision)).toMatchObject({ revision: before.revision });
   expect(readFileSync(board, 'utf8')).toBe(initial);
   expect(() => write('undo')).toThrow('No undo');

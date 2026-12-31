@@ -50,7 +50,7 @@ export function useGraphKeyboard(enabled: boolean) {
         s.beginInlineEdit(id);
       } else if (e.key === 'Delete' && id) {
         e.preventDefault();
-        const hasChildren = s.edges.some((edge) => edge.source === id);
+        const hasChildren = s.edges.some((edge) => !edge.data?.direction && edge.source === id);
         if (!hasChildren || window.confirm('Delete this node and all its children?')) {
           s.deleteNodeCascade(id);
         }

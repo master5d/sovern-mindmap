@@ -26,6 +26,13 @@ Before picking another change, check the latest workflow and any outstanding acc
   2. Place node properties and edit actions in one mobile panel. Tap Server, edit its name, tap Done and reload. Check that the eighth node and its name persist.
   3. Check the editor and Lab View at 390 × 844, 844 × 390 and 768 × 1024. Verify the carpet and map controls by touch. Retain the desktop save and outage timeline checks.
 
+## v4.2 · Main canvas
+
+- [x] Persist a primary code and source locator with each authored topic.
+- [x] Support revision-checked CLI and MCP editing, session defaults, filtering and named synapses.
+- [x] Offer the secondary code carousel, custom sets and search on the main canvas.
+- [x] Verify independent cross-board text placements and a four-topic agent scenario.
+
 ## v4.1 · Semantic metacodes
 
 - [x] Group or filter lens records by five typed dimensions via CLI and the secondary browser controls.

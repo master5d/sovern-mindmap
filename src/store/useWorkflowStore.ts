@@ -1,3 +1,4 @@
+import type { CanvasCode } from '../shared/canvasCodes';
 import { create } from 'zustand';
 import { temporal } from 'zundo';
 import { shallow } from 'zustand/shallow';
@@ -65,6 +66,8 @@ interface WorkflowState {
   onNodesChange: (changes: NodeChange[]) => void;
   onEdgesChange: (changes: EdgeChange[]) => void;
   onConnect: (connection: Connection) => void;
+  addTopic: (label:string, metacode:CanvasCode, position:{x:number;y:number}) => string;
+  setSynapse: (edge:Edge) => void;
   setNodes: (nodes: Node<SOVERNNodeData>[]) => void;
   setEdges: (edges: Edge[]) => void;
   setSelectedNode: (id: string | null) => void;
@@ -237,6 +240,28 @@ export const useWorkflowStore = create<WorkflowState>()(
     // Re-rollup without a second undo entry — the type+shape flip above is the one step.
     withoutHistory(() => get().recalculate());
   },
+  addTopic: (label,metacode,position) => {
+    const id = 'n-' + crypto.randomUUID()
+    get().enterEditMode()
+    const node: Node<SOVERNNodeData> = {
+      id, type:'sovern', position,
+      data:{label,metacode,layer:'projects',status:'pending'},
+    }
+    set({nodes:[...get().nodes,node],selectedNodeId:null})
+    withoutHistory(()=>get().recalculate())
+    return id
+  },
+  setSynapse: (edge) => {
+    const {nodes,edges}=get()
+    if (!['from-to','both'].includes(String(edge.data?.direction)) ||
+      typeof edge.label!=='string' || !edge.label.trim() || edge.source===edge.target ||
+      ![edge.source,edge.target].every(id=>nodes.some(n=>n.id===id && n.type!=='lane')))
+      throw Error('Invalid synapse')
+    const old=edges.find(e=>e.id===edge.id)
+    if (old && !old.data?.direction) throw Error('Hierarchy edge is not a synapse')
+    get().enterEditMode()
+    set({edges:old ? edges.map(e=>e.id===edge.id?edge:e) : [...edges,edge]})
+  },
   addShapeNode: (shape, position) => {
     get().enterEditMode(); // idempotent: freezes the live poll + resumes undo tracking
     const id = `n-${crypto.randomUUID()}`;
@@ -312,7 +337,7 @@ export const useWorkflowStore = create<WorkflowState>()(
   applyDiagramLayout: () => {
     const { nodes, edges, diagramLayout } = get();
     const layoutFn = diagramLayout === 'tree' ? getTreeLayout : getLaneLayout;
-    const { nodes: laid } = layoutFn(nodes, edges);
+    const { nodes: laid } = layoutFn(nodes, edges.filter(e=>!e.data?.direction));
     set({ nodes: laid as any[] });
   },
   setViewMode: (mode) => {
@@ -325,7 +350,8 @@ export const useWorkflowStore = create<WorkflowState>()(
       });
     }
     set({ viewMode: mode });
-    if (mode === 'mindmap') get().autoLayout();
+    // The agent and editor both place topics explicitly. Polling must not move them.
+    if (mode === 'mindmap' && !get().nodes.some(n=>n.data.metacode || n.data.origin)) get().autoLayout();
     if (mode === 'diagram') get().applyDiagramLayout();
     // matrix / timeline / kanban / outline — DOM-вью, canvas-позиции не трогаем
   },
@@ -339,8 +365,8 @@ export const useWorkflowStore = create<WorkflowState>()(
   autoLayout: () => {
     const { nodes, edges } = get();
     const content = nodes.filter((n) => n.type !== 'lane');
-    const { nodes: layoutedNodes, edges: layoutedEdges } = getClusteredElements(content, edges);
-    set({ nodes: layoutedNodes as any[], edges: layoutedEdges });
+    const { nodes: layoutedNodes } = getClusteredElements(content, edges.filter(e=>!e.data?.direction));
+    set({ nodes: layoutedNodes as any[] });
   },
   collapsedIds: [],
   toggleCollapse: (id) => {
@@ -631,7 +657,7 @@ export function applyMarkVisibility<T extends { data?: any; hidden?: boolean }>(
  */
 export function selectLearnOrder(s: { nodes: any[]; edges: any[] }): { order: string[]; total: number } {
   const nodes = s.nodes as Node<SOVERNNodeData>[];
-  const edges = s.edges as Edge[];
+  const edges = (s.edges as Edge[]).filter(e=>!e.data?.direction);
   if (nodes.length === 0) return { order: [], total: 0 };
 
   const indeg = new Map<string, number>(nodes.map((nd) => [nd.id, 0]));

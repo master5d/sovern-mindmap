@@ -39,6 +39,29 @@ Replace `NODE_ID` with the ID from `read` or `search TEXT`. Commands also includ
 
 The adjacent `.view.json` file tracks the view and focus. The `.undo.json` file contains one previous board, with the same privacy requirements as the board. Only cooperating CLI and editor operations share this lock. Activity shows changes observed during this browser session. It can miss intermediate revisions.
 
+### Semantic canvas
+
+Use this on the main Mindmap view. For example, dictate “Add two ideas, then connect the cost objection to the second idea.” Echo passes the request to your agent. The agent reads the board, resolves topic IDs, asks about ambiguous references and verifies each result. Keep the same editor and file settings as above. An unshared browser tab stores its own boards.
+
+```powershell
+node $cli codes
+$snapshot = node $cli read --board $file | ConvertFrom-Json
+$created = node $cli create --board $file --revision $snapshot.revision --id plan-a --label 'idea:Plant fruit trees' --x 40 --y 50 | ConvertFrom-Json
+if (!$created.ok) { throw 'Read the board again before continuing' }
+node $cli search 'idea:fruit' --board $file
+node $cli filter 'idea:' --board $file
+node $cli filter --clear --board $file
+```
+
+- Assign one [primary code](src/types/canvasCodes.ts) per topic. `update ID --metacode decision` changes the type independently of workflow status. Older untyped nodes keep working. Each mutation requires the target file and its exact revision.
+- Use `link --id rel-1 --from objection --to plan-a --direction from-to --label opposes` with existing endpoints. Use `both` for two directions. A synapse never adds a budget child or a cascade-delete target. Omitting direction in the CLI creates a hierarchy link.
+- For a series, start `node dist-mcp/mcp/cli.js session` and send one JSON argument array per line. Start with `["capture","--board","example.canvas","--set","thinking","--metacode","idea"]`. Use `--custom idea,question` instead of a named set for custom suggestions. Explicit code wins over a recognized label prefix, followed by the session default and finally `wildcard`. Selecting another board, `stop` or ending the process clears capture.
+- For MCP use the `canvas` tool on one stdio connection. Request `{"command":"boards"}` and `{"command":"codes"}` first. Send `read` with the returned board ID, then `create`, `update`, `link` or `place` with that ID and the revision. `search` returns records. `filter` with a query changes visibility on the connected editor. Clear with an empty query.
+- For reuse, configure the source and destination files in `SOVERN_BOARDS` (semicolon separated). Use `boards` to identify the source, then `place --source-board SOURCE_ID --source-node NODE_ID --id LOCAL_ID --x 300 --y 120` on the destination with its revision. This copies a text snapshot, code and source locator. Edits and positions are independent. There is no automatic synchronization across boards.
+- Double-click empty space or use **New topic**. Rotate with Tab, Shift+Tab, the wheel or arrow buttons. Enter saves. Pin keeps the chooser open. Click the badge to reclassify a topic. For untyped nodes select the node first. Use **New synapse** for a named link and double-click it to edit. Filtering has no effect on the saved graph.
+
+Run `python scripts/semantic_browser.py` after `npm run build:mcp` with Chrome and Camoufox installed. It exercises disposable boards on loopback port 14862.
+
 ## Lab View and Echo
 
 With a local Lab View provider, open the Lab View tab and dictate to your agent using Echo. For a spoken prompt on Windows, the agent can run `npm run --silent voice:lab`. This calls the existing Echo Agent Bridge using `echo.exe --ask`. Echo must be running, with speech output enabled for audible prompts. Set `ECHO_EXE` to the local executable if it is not installed on PATH. The adapter returns a transcript as JSON. The agent interprets it as text and chooses one supported action at a time. Never run a transcript as shell code.

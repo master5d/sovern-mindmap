@@ -17,7 +17,7 @@ export interface OutlineRow {
  */
 export function selectOutlineRows(s: { nodes: Node<SOVERNNodeData>[]; edges: Edge[] }): OutlineRow[] {
   const nodes = s.nodes.filter((n) => n.type !== 'lane');
-  const { edges } = s;
+  const edges = s.edges.filter(e=>!e.data?.direction);
   if (nodes.length === 0) return [];
 
   const byId = new Map(nodes.map((n) => [n.id, n]));

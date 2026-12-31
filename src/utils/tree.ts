@@ -2,7 +2,7 @@ import { Node, Edge } from '@xyflow/react';
 
 /** Direct children: targets of edges whose source is `id`. */
 export function getChildren(id: string, edges: Edge[]): string[] {
-  return edges.filter((e) => e.source === id).map((e) => e.target);
+  return edges.filter((e) => !e.data?.direction && e.source === id).map((e) => e.target);
 }
 
 /** All transitive descendants (cycle-safe; includes nodes revisited via a cycle once). */
@@ -20,7 +20,7 @@ export function getDescendants(id: string, edges: Edge[]): string[] {
 
 /** First parent: source of an edge whose target is `id`. */
 export function getParent(id: string, edges: Edge[]): string | undefined {
-  return edges.find((e) => e.target === id)?.source;
+  return edges.find((e) => !e.data?.direction && e.target === id)?.source;
 }
 
 /**

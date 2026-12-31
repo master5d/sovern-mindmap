@@ -1,3 +1,5 @@
+import { CanvasSession } from './canvasSession.js';
+import { canvasTool, runCanvasTool } from './canvasTool.js';
 import { Server } from "@modelcontextprotocol/server";
 import type { CallToolResult, Tool } from "@modelcontextprotocol/server";
 import { appendArtifact, readDecisions } from "./artifactInbox.js";
@@ -111,16 +113,20 @@ const TOOLS: Tool[] = [
       },
       required: ["artifact_id", "file", "ref"],
     },
-  }
+  },
+  canvasTool,
 ];
 
 async function callTool(
   store: CanvasFileStore,
+  session: CanvasSession,
   name: string,
   args: Record<string, unknown> | undefined,
 ): Promise<CallToolResult> {
   try {
     switch (name) {
+      case "canvas":
+        return { content: [{ type: "text", text: JSON.stringify(runCanvasTool(session, args ?? {})) }] };
       case "read_graph":
         return {
           content: [{ type: "text", text: JSON.stringify(store.read(), null, 2) }],
@@ -202,7 +208,8 @@ async function callTool(
   }
 }
 
-export function buildServer(store: CanvasFileStore): Server {
+export function buildServer(store: CanvasFileStore, boards: string[] = [store.path]): Server {
+  const session = new CanvasSession(boards);
   const server = new Server(
     {
       name: "sovern-mindmap-server",
@@ -217,7 +224,7 @@ export function buildServer(store: CanvasFileStore): Server {
 
   server.setRequestHandler("tools/list", async () => ({ tools: TOOLS }));
   server.setRequestHandler("tools/call", async (request) =>
-    callTool(store, request.params.name, request.params.arguments)
+    callTool(store, session, request.params.name, request.params.arguments)
   );
 
   return server;

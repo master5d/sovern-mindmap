@@ -5,7 +5,7 @@ import { indexGraph } from '../shared/rollup.js';
 type PMNode = Node<SOVERNNodeData>;
 
 function indexEditor(nodes: PMNode[], edges: Edge[]) {
-  return indexGraph(nodes, edges, e => [e.source, e.target]);
+  return indexGraph(nodes, edges.filter(e=>!e.data?.direction), e => [e.source, e.target]);
 }
 
 export const calculateBudgetRollup = (nodes: PMNode[], edges: Edge[]): PMNode[] => {

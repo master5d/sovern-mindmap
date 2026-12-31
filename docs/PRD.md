@@ -30,6 +30,12 @@ The external voice agent may switch layers, select a pillar, zoom, open Timeline
 
 Project placement persists per browser profile and origin. Ordinary insertions, removals, returning IDs and historical playback preserve existing positions within a projection. An explicit agent command can release missing carpet IDs and redistribute the current rings. Require a confirmed saved revision. Keep the evidence file and snapshot line attached to the original relation after layout changes. See [Spatial Memory](../README.md#spatial-memory--v36).
 
+## Semantic canvas · v4.2
+
+Each topic on the main canvas can carry one stable semantic code independent of node shape, workflow status and Lab View projections. Preserve existing JSON Canvas data and legacy untyped nodes. Give an external agent and the manual editor equivalent access to the vocabulary. The editor supports keyboard, pointer and trackpad input. A filtered save must retain hidden nodes and edges. A named, directed or bidirectional synapse must not affect hierarchy, budgets or cascade deletion.
+
+File-backed agents use revisions and exact IDs. Series defaults expire at board change or session end. A placement copies a text topic with source board and node IDs, separate coordinates and local edits. No implicit write to the source or ongoing synchronization. Acceptance uses two disposable boards, a question, two ideas and one objection linked to the second idea. Show both ideas, restore the full graph after reload and verify the source after placing a reference. See [agent workflow](../README.md#semantic-canvas).
+
 ## Semantic metacodes · v4.1
 
 The external agent and browser share a typed vocabulary for entity, role, status, relation and evidence. One projection at a time filters the current project lens. Report counts before filtering and preserve coverage, record IDs and source locators. Keep the original project motif and layout. Unbound terms cannot create graph edges. A specification, a report of operation and a runtime check must remain distinct. Missing status does not establish closure. Keep private validation excerpts outside the demo.
