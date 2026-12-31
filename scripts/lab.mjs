@@ -43,7 +43,7 @@ export async function runLab(args) {
   });
   const port = Number(values.port);
   if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('Invalid port');
-  if (!positionals.length) throw new Error('Use state, view, focus, open, back, follow, marks, dynamics, agents, pillar, timeline, moment, commit or zoom');
+  if (!positionals.length) throw new Error('Use state, view, focus, open, back, follow, marks, dynamics, agents, pillar, timeline, moment, commit, zoom or carpet compact');
   const body = JSON.stringify({ tab: values.tab, args: positionals });
   try {
     return await post('::1', port, body);

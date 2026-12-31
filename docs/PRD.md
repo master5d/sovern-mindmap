@@ -26,6 +26,10 @@ Use recorded Git timestamps through the displayed frame when available. Keep obs
 
 The external voice agent may switch layers, select a pillar, zoom, open Timeline and seek a frame or commit by one-based index. Require an explicit tab when ambiguous, reject missing ranges, and confirm the result from the selected tab. [Event semantics](../README.md#living-dynamics--v31v35) and the [command table](../README.md#lab-view-and-echo) define these controls.
 
+## Spatial Memory · v3.6
+
+Project placement persists per browser profile and origin. Ordinary insertions, removals, returning IDs and historical playback preserve existing positions within a projection. An explicit agent command can release missing carpet IDs and redistribute the current rings. Require a confirmed saved revision. Keep the evidence file and snapshot line attached to the original relation after layout changes. See [Spatial Memory](../README.md#spatial-memory--v36).
+
 ## Acceptance and maintenance
 
 On a change run the [checks](../README.md#build-and-test), including the browser save and reload scenario for storage changes. Reject a change if it introduces a failed check, silent write loss or a cross-board write. Stop the release until the failing case passes. Track follow-up work in the [backlog](../BACKLOG.md).

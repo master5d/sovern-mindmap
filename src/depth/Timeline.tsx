@@ -1,6 +1,7 @@
 import { commitCount, commitEvolution, evolveHistory, type CommitLog } from './evolution'
 import { ProjectMark, MarksEnabled } from './ProjectMark'
 import { useContext } from 'react'
+import type { CarpetPlan } from './spatial'
 import { Carpet } from './Carpet'
 import { carpetFit, changeTilt } from './weave'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
@@ -28,6 +29,7 @@ interface Props {
   startingCamera: Camera
   current: Item[]
   slots: Slots
+  carpetPlan?: CarpetPlan
   size: { w: number; h: number }
   samples: LiveData[]
   live: boolean
@@ -56,6 +58,7 @@ export function Timeline({
   startingCamera,
   current,
   slots,
+  carpetPlan,
   size,
   samples,
   live,
@@ -95,7 +98,7 @@ export function Timeline({
   }, [attempt])
   const history = useMemo(() => {
     if (!data) return { all: empty, frames: [] }
-    if (!machine) return evolveHistory(data, structure(data, current, slots, carpet), git)
+    if (!machine) return evolveHistory(data, structure(data, current, slots, carpet, carpetPlan), git)
     // Only registry revisions contain placement evidence. No present-day entities or targets.
     return structure(
       { origins: [], frames: data.frames.map((f) => ({ ...f, projects: [] })) },
@@ -103,7 +106,7 @@ export function Timeline({
       {},
       true,
     )
-  }, [data, current, slots, carpet, machine, git])
+  }, [data, current, slots, carpet, machine, git, carpetPlan])
   const frames = history.frames
   const losses = useMemo(() => (machine ? lossHistory(frames, machine) : []), [frames, machine])
   const series = sessions ? samples : frames

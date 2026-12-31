@@ -1,4 +1,4 @@
-import { weave } from './weave'
+import { placeCarpet, type CarpetPlan } from './spatial'
 import { demoHistory } from './demo'
 import { arrange, type Item, type Link, type Entity, type Slots } from '../lab/geometry'
 import type { LiveData } from './live'
@@ -31,9 +31,21 @@ export async function loadHistory(): Promise<HistoryData> {
   return demoHistory()
 }
 
-export function structure(data: HistoryData, current: Item[], slots: Slots, carpet = false) {
+export function structure(data: HistoryData, current: Item[], slots: Slots, carpet = false, carpetPlan?: CarpetPlan) {
+  const groups = new Map<string, string>()
+  for (const key of Object.keys(slots)) {
+    try {
+      const [group, id] = JSON.parse(key)
+      if (typeof group === 'string' && typeof id === 'string') groups.set(id, group)
+    } catch { /* invalid legacy keys have no placement evidence */ }
+  }
   const entities = new Map<string, Entity>(current.map((n) => [n.id, n]))
   for (const frame of data.frames) {
+    for (const label of frame.projects ?? []) {
+      const id = 'project:' + label.toLowerCase()
+      if (!entities.has(id))
+        entities.set(id, { id, label, layer: 2, group: groups.get(id) ?? 'history', source: 'registry' })
+    }
     for (const label of frame.machines ?? []) {
       const id = 'machine:' + label
       if (!entities.has(id))
@@ -46,7 +58,9 @@ export function structure(data: HistoryData, current: Item[], slots: Slots, carp
     }
   }
   const positioned = arrange([...entities.values()], slots).items
-  const all = carpet ? weave(positioned) : positioned
+  // Pin the live map before adding entities found only in archived frames.
+  // This temporary extension never writes history-only IDs to browser storage.
+  const all = carpet ? placeCarpet(positioned, carpetPlan ?? placeCarpet(current).plan).items : positioned
   const byId = new Map(all.map((n) => [n.id, n]))
   const project = (name: string) => 'project:' + name.toLowerCase()
   const frames: Moment[] = []

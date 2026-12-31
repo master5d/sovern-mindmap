@@ -19,6 +19,7 @@ function commandFrom(args: unknown): LabCommand | null {
     return { type, project: value, path };
   }
   if (args.length === 2) {
+    if (type === 'carpet' && value === 'compact') return { type: 'compact' };
     if (type === 'focus' && safeId(value)) return { type, id: value };
     if (type === 'follow' && safeId(value)) return { type, project: value };
     if (type === 'view' && (value === 'iso' || value === 'carpet')) return { type, view: value };
@@ -48,6 +49,9 @@ function sanitize(input: Partial<LabControlState>): LabControlState | null {
   if (!['carpet', 'iso'].includes(input?.view ?? '') || typeof input.marks !== 'boolean') return null;
   return {
     view: input.view!, marks: input.marks,
+    ...(typeof input.carpetRevision === 'number' && Number.isSafeInteger(input.carpetRevision)
+      && input.carpetRevision >= 0 && { carpetRevision: input.carpetRevision }),
+    ...(typeof input.carpetSaved === 'boolean' && { carpetSaved: input.carpetSaved }),
     ...(typeof input.dynamics === 'boolean' && { dynamics: input.dynamics }),
     ...(typeof input.agents === 'boolean' && { agents: input.agents }),
     ...(typeof input.timeline === 'boolean' && { timeline: input.timeline }),
@@ -86,6 +90,9 @@ function confirmed(command: LabCommand, before: LabControlState, after: LabContr
         && (command.direction === 'in' ? after.scale > before.scale : after.scale < before.scale);
     case 'view':
       return after.view === command.view;
+    case 'compact':
+      return before.view === 'carpet' && after.view === 'carpet' && after.carpetSaved === true
+        && before.carpetRevision !== undefined && after.carpetRevision === before.carpetRevision + 1;
     case 'focus':
       return after.focus === command.id;
     case 'follow':
@@ -184,6 +191,9 @@ export function labControlHandler() {
     if (available.length > 1) return send(409, { error: 'Multiple tabs. Run state and choose --tab UUID' });
     const [id, entry] = available[0];
     if (entry.pending) return send(409, { error: 'Tab is busy' });
+    if (command.type === 'compact' && (entry.state.view !== 'carpet' || !entry.state.carpetSaved
+        || entry.state.carpetRevision === undefined || entry.state.timeline || entry.state.path))
+      return send(409, { error: 'Open a saved carpet overview first' });
     const timer = setTimeout(() => finish(504, 'No acknowledgement. Check state before retrying'), 12000);
     function finish(code: number, error?: string) {
       clearTimeout(timer);

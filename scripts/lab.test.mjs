@@ -165,3 +165,27 @@ test('a dropped poll can resume without changing command ID or leaving a pending
   assert.equal((await done).state.focus, 'project:one');
   assert.deepEqual(await (await poll(tab, { resume: true })).json(), {});
 });
+
+test('compaction requires an explicit command and an acknowledged new saved revision', async t => {
+  const {cli,poll,receive,state} = await sandbox(t);
+  const tab = randomUUID();
+  await poll(tab);
+  await assert.rejects(cli('carpet','compact','--tab',tab), /saved carpet/);
+  Object.assign(state, {view:'carpet', carpetRevision:4, carpetSaved:true});
+  await poll(tab);
+  for (const args of [['compact'],['carpet','reset'],['carpet','compact','extra']])
+    await assert.rejects(cli(...args), /Invalid Lab View command/);
+  for (const fields of [{carpetRevision:4},{carpetRevision:5,carpetSaved:false},{carpetRevision:6}]) {
+    await poll(tab);
+    const rejected = assert.rejects(cli('carpet','compact','--tab',tab), /State did not confirm/);
+    const {id} = await receive(tab);
+    await poll(tab, {ack:{id,ok:true},state:{...state,...fields}});
+    await rejected;
+  }
+  await poll(tab);
+  const done = cli('carpet','compact','--tab',tab);
+  const {id,command} = await receive(tab);
+  assert.deepEqual(command,{type:'compact'});
+  await poll(tab,{ack:{id,ok:true},state:{...state,carpetRevision:5}});
+  assert.equal((await done).state.carpetRevision,5);
+});

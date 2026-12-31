@@ -90,6 +90,7 @@ const sites: Record<string, number[]> = {
   knowledge: [0, 158],
   spike: [0, -158],
   showcase: [156, 142],
+  history: [-360, 180],
   machine: [54, -16],
   workload: [-30, 26],
 }
@@ -110,6 +111,18 @@ export function arrange(nodes: Entity[], previous: Slots = {}) {
   const slots: Slots = Object.create(null)
   const used = new Set<string>()
   const key = (n: Entity) => JSON.stringify([n.group, n.id])
+  // Keep ISO positions for absent IDs. A returning project must not reclaim
+  // a slot already taken by another entity during its absence.
+  const active = new Set(nodes.map(key))
+  for (const [name, slot] of Object.entries(previous)) {
+    if (active.has(name) || !Number.isInteger(slot) || slot < 0 || slot >= 10000) continue
+    try {
+      const pair: unknown = JSON.parse(name)
+      if (!Array.isArray(pair) || pair.length !== 2 || !pair.every(p => typeof p === 'string')) continue
+      slots[name] = slot
+      used.add(pair[0] + ':' + slot)
+    } catch { /* skip invalid keys from legacy storage */ }
+  }
   const ordered = [...nodes].sort(
     (a, b) => Number(key(b) in previous) - Number(key(a) in previous) || a.id.localeCompare(b.id, 'en'),
   )

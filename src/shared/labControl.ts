@@ -5,6 +5,7 @@ export type LabCommand =
   | { type: 'focus'; id: string }
   | { type: 'open'; project: string; path?: string }
   | { type: 'back' }
+  | { type: 'compact' }
   | { type: 'follow'; project: string }
   | { type: 'marks'; enabled: boolean }
   | { type: 'dynamics'; enabled: boolean }
@@ -27,6 +28,8 @@ export interface LabControlState {
   commit?: number | null;
   commits?: number;
   scale?: number;
+  carpetRevision?: number;
+  carpetSaved?: boolean;
   focus?: string | null;
   project?: string | null;
   path?: string | null;

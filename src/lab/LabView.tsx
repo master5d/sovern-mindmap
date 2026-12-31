@@ -2,7 +2,8 @@ import { ProjectMark, RouteMark, MarksEnabled } from '../depth/ProjectMark'
 import { connectLabControl, type LabCommand, type LabControlState } from '../shared/labControl'
 import { NetworkLens } from '../depth/NetworkLens'
 import { Carpet, PillarPanel, PillarTabs, NodeBasis, type Axis } from '../depth/Carpet'
-import { weave, anchors, carpetFit, changeTilt } from '../depth/weave'
+import { decodePlan, placeCarpet, storePlan } from '../depth/spatial'
+import { anchors, carpetFit, changeTilt } from '../depth/weave'
 import { pillars } from '../depth/pillars'
 import { Timeline } from '../depth/Timeline'
 import { appendSample } from '../depth/history'
@@ -53,11 +54,52 @@ import './lab.css'
 
 const localLab = import.meta.env.DEV && import.meta.env.LOCAL_LAB === '1'
 const storageKey = localLab ? 'mindmapping.lab.slots.1' : 'mindmapping.lab.demo.slots.1'
+const carpetKey = storageKey + '.carpet'
+function useCarpetPlan(base: Item[]) {
+  const [initial] = useState(() => {
+    try {
+      const raw = localStorage.getItem(carpetKey)
+      return { raw, prior: decodePlan(raw), failed: false }
+    } catch {
+      return { raw: null, prior: undefined, failed: true }
+    }
+  })
+  const raw = useRef(initial.raw)
+  const [failed, setFailed] = useState(initial.failed)
+  const [layout, setLayout] = useState(() => placeCarpet(base, initial.prior))
+  useEffect(() => {
+    if (initial.failed) return
+    try {
+      raw.current = storePlan(localStorage, carpetKey, raw.current, layout.plan)
+    } catch { setFailed(true) }
+    function changed(event: StorageEvent) {
+      if ((event.key === carpetKey || event.key === null) && event.newValue !== raw.current)
+        setFailed(true)
+    }
+    window.addEventListener('storage', changed)
+    return () => window.removeEventListener('storage', changed)
+  }, [layout, initial])
+  function compact() {
+    if (failed) throw Error('Carpet storage unavailable or stale')
+    const next = placeCarpet(base)
+    next.plan.revision = layout.plan.revision + 1
+    try {
+      raw.current = storePlan(localStorage, carpetKey, raw.current, next.plan)
+    } catch (error) {
+      setFailed(true)
+      throw error
+    }
+    setLayout(next)
+  }
+  return { ...layout, failed, compact }
+}
+
 function layout(snapshot: Snapshot) {
   let previous: Record<string, number> = {}
   {
     try {
-      previous = JSON.parse(localStorage.getItem(storageKey) || '{}') ?? {}
+      const stored = JSON.parse(localStorage.getItem(storageKey) || '{}')
+      if (stored && typeof stored === 'object' && !Array.isArray(stored)) previous = stored
     } catch {
       /* ephemeral layout */
     }
@@ -132,7 +174,7 @@ type Frame = {
 function Atlas({ snapshot, onClose }: { snapshot: Snapshot; onClose: () => void }) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const { items: base, slots } = useMemo(() => layout(snapshot), [snapshot])
-  const carpetItems = useMemo(() => weave(base), [base])
+  const { items: carpetItems, plan, failed: layoutFailed, compact } = useCarpetPlan(base)
   const [carpet, setCarpet] = useState(false)
   const [axis, setAxis] = useState<Axis | null>(null)
   const [anchorHover, setAnchorHover] = useState(false)
@@ -863,6 +905,7 @@ function Atlas({ snapshot, onClose }: { snapshot: Snapshot; onClose: () => void 
   const state: LabControlState = {
     ...peers,
     dynamics, agents, timeline, scale: camera.scale,
+    carpetRevision: plan.revision, carpetSaved: !layoutFailed,
     pillar: axis ? (axis.pillar + 1) as 1 | 2 | 3 : null,
     moment: timeline && frame[0] || null, moments: timeline ? frame[1] : 0,
     commit: timeline && revision[0] || null, commits: timeline ? revision[1] : 0,
@@ -892,6 +935,13 @@ function Atlas({ snapshot, onClose }: { snapshot: Snapshot; onClose: () => void 
       if (command.type !== 'back') throw Error('Close the active lens first')
       showNetwork(false)
       showTimeline(false)
+      return
+    }
+    if (command.type === 'compact') {
+      if (branch || !carpet) throw Error('Open the carpet overview first')
+      compact()
+      savedMap.current = null
+      home()
       return
     }
     if (command.type === 'back') return back()
@@ -1183,6 +1233,7 @@ function Atlas({ snapshot, onClose }: { snapshot: Snapshot; onClose: () => void 
           >
             <Info size={16} />
             {items.length} узлов
+            {layoutFailed && <span className="signals-warning" title="Места не сохранены или изменены в другой вкладке">!</span>}
             {(eventsFailed || (agents && events?.agents === null) || (dynamics && events && !Object.keys(events.git).length))
               && <span className="signals-warning" title="Источник событий недоступен">!</span>}
           </button>
@@ -1252,6 +1303,11 @@ function Atlas({ snapshot, onClose }: { snapshot: Snapshot; onClose: () => void 
             ) : info ? (
               <>
                 <h3>Данные карты</h3>
+                <div className="event-details" data-carpet-revision={plan.revision}>
+                  {layoutFailed ? 'Места ковра не сохранены или изменены в другой вкладке. Открой карту заново.' :
+                    'Ковёр · места закреплены в этом браузере. В резерве после удаления — ' +
+                    (Object.keys(plan.seats).length - base.length) + '.'}
+                </div>
                 <button aria-pressed={dynamics} onClick={() => setDynamics(v => !v)}>
                   Динамика Git · {dynamics ? 'вкл' : 'выкл'}
                 </button>
@@ -1503,7 +1559,7 @@ function Atlas({ snapshot, onClose }: { snapshot: Snapshot; onClose: () => void 
           current={items}
           carpet={carpet}
           startingCamera={camera}
-          slots={slots}
+          slots={slots} carpetPlan={plan}
           size={size}
           samples={samples}
           live={live}

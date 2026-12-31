@@ -47,6 +47,7 @@ The local development server accepts view commands only when a local provider is
 
 | Request | Arguments after `node scripts/lab.mjs` |
 |---|---|
+| Redistribute current carpet positions on explicit request | `carpet compact` |
 | Show the carpet or switch back | `view carpet` or `view iso` |
 | Inspect a node | `focus NODE_ID` |
 | Open the project or an indexed file | `open PROJECT_ID [PATH]` |
@@ -129,6 +130,14 @@ The information panel lists coverage and lets you hide Git activity and agent pr
 - A small colored motif attached to a project reflects an explicit pillar binding. The woven border remains decorative. Bindings are shown on the current map only.
 - A violet counter shows sessions observed within three minutes. Select the project for clients and task categories. A recent switch by the same session can travel along an existing dependency in either direction. A mention, an idle link or simultaneous activity alone cannot trigger it. This records a change of project, not message traffic.
 - The Timeline snapshot fixes membership. The project slider can scrub Git timestamps up to that snapshot. Each fourfold increase adds a petal, capped at 4,096 commits. Without commit evidence the fallback counts distinct UTC observation dates and adds a petal per doubling up to 64 dates. Counts do not measure effort or code quality.
+
+## Spatial Memory · v3.6
+
+The first visit keeps the existing carpet arrangement. The browser reserves positions by ID, including for temporarily absent nodes. New arrivals take available gaps or use a parallel ring. ISO keeps its own slots. A different browser profile or origin has a separate layout. The local map and the synthetic demo never share positions.
+
+Timeline uses the same coordinates for known IDs. A project recorded only in a past registry gets a temporary position. A nearby object does not change a link's source, file or line. Empty space is intentional.
+
+To redistribute the carpet, ask the agent explicitly. In a local tab, first run `node scripts/lab.mjs --tab UUID view carpet`, then `node scripts/lab.mjs --tab UUID carpet compact` from the overview. The latter releases reservations for absent nodes and may move every visible node. It leaves ISO and source data intact. Check that `carpetSaved` is true and `carpetRevision` advanced by one. If the browser reports stale storage, reload before issuing a new command. Clearing browser data removes reservations.
 
 ## Local browser checks
 

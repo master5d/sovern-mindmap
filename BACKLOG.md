@@ -26,6 +26,12 @@ Before picking another change, check the latest workflow and any outstanding acc
   2. Place node properties and edit actions in one mobile panel. Tap Server, edit its name, tap Done and reload. Check that the eighth node and its name persist.
   3. Check the editor and Lab View at 390 × 844, 844 × 390 and 768 × 1024. Verify the carpet and map controls by touch. Retain the desktop save and outage timeline checks.
 
+## v3.6 · Spatial Memory
+
+- [x] Preserve project positions across insertion, removal, return and reload. Keep a parallel track available for crowded rings.
+- [x] Use saved landmarks during history replay. Keep the same evidence file and line after the layout changes.
+- [x] Compact the carpet only on explicit agent command and check the persisted revision.
+
 ## Living Dynamics and agent navigation
 
 - [x] v3.1 · Show recent Git activity, quiet projects, missing sources and observed transitions with reduced-motion support.

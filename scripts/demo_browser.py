@@ -50,6 +50,25 @@ with sync_playwright() as w:
             expect(p.locator('.lab-signals [data-binding]')).to_have_count(1)
             expect(p.locator('.lab-signals [data-switch]')).to_have_count(1)
             expect(p.locator('.lab-signals .recent-git')).to_have_count(2)
+            # Browser profile is isolated. Simulate an inactive project with a
+            # reserved position and verify that a reload never auto-compacts.
+            key = 'mindmapping.lab.demo.slots.1.carpet'
+            p.wait_for_function("key => !!localStorage.getItem(key)", arg=key)
+            original = p.evaluate("key => JSON.parse(localStorage.getItem(key))", key)
+            assert len(original['seats']) == 45
+            p.evaluate('''key => {
+              const plan = JSON.parse(localStorage.getItem(key))
+              plan.seats['project:former'] = {layer:2,x:302,y:0}
+              localStorage.setItem(key,JSON.stringify(plan))
+            }''',key)
+            p.reload()
+            p.get_by_title('Живой ковёр').click()
+            p.get_by_title('Источники и управление').click()
+            expect(p.locator('[data-carpet-revision]')).to_contain_text('удаления — 1')
+            restored = p.evaluate("key => JSON.parse(localStorage.getItem(key))", key)
+            assert restored['seats'].pop('project:former')['x'] == 302 and restored == original
+            p.get_by_title('Источники и управление').click()
+            print('Carpet positions and absent IDs survive reload OK')
         for project in ("Library", "Planner"):
             p.get_by_label("Найти узел", exact=True).fill(project)
             p.locator(".lab-stage aside button").filter(has_text=project).first.click()
@@ -78,6 +97,12 @@ with sync_playwright() as w:
         woven = p.locator('.route-row [data-route-mark="project:library→project:atlas"]')
         expect(woven).to_be_visible()
         expect(woven.locator("polygon")).to_have_count(2)
+        if not args.live:
+            woven.locator('xpath=ancestor::button').click()
+            p.locator('.route-row .lab-source').first.click()
+            expect(p.locator('.lab-evidence')).to_contain_text('Строка 1 в снимке')
+            expect(p.locator('.lab-stage aside h3')).to_contain_text('main.ts')
+            expect(p.locator('.lab-stage aside h3 [data-project-mark]')).to_have_attribute('data-project-mark','project:library')
         p.get_by_title("Вся лаба", exact=True).click()
         print('Combined project route OK')
         click('Network Lens')
