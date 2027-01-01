@@ -69,4 +69,4 @@ Before picking another change, check the latest workflow and any outstanding acc
 - [x] Preserve the project mark across projections, files, routes and recorded IDs. Test same-name files from two projects.
 - [x] Let an external agent navigate a specific local tab using CLI acknowledgements and Echo for voice input.
 - [x] Add the opt-in eight-trial recognition task and verify scoring with a deliberate error in Chrome and Camoufox.
-- [ ] Deferred. Compare return errors and time with marks on and off in a user session. Keep the simpler display if marks do not help.
+- [x] Keep project marks enabled by default, with the option to hide them. One participant completed the return task and found the marks helpful. No error counts or median times were reported, so the size of any benefit is unknown.
