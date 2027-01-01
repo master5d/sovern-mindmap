@@ -89,6 +89,30 @@ def check_topics(browser):
     print("Metacode picker, synapse and reload with filtered nodes OK")
 
 
+def check_board_menu(browser):
+    for width in (1366, 768, 390, 320):
+        page = browser.new_page(viewport={"width": width, "height": 768}, service_workers="block")
+        page.set_default_timeout(9000)
+        page.route("**/*", serve)
+        page.add_init_script(SEED.replace("['a','b']", "Array.from('abcdefghijklmnopqrst')"))
+        page.goto(ORIGIN)
+        tabs = page.get_by_role("tablist", name="Boards")
+        switch = page.get_by_label("All boards", exact=True)
+        expect(switch).to_be_in_viewport(ratio=1)
+        expect(page.get_by_title("New board", exact=True)).to_be_in_viewport(ratio=1)
+        assert page.locator(".map-head").evaluate("e => e.scrollWidth <= e.clientWidth")
+        assert tabs.evaluate("""e => e.scrollWidth > e.clientWidth && e.clientWidth > 90
+            && getComputedStyle(e).scrollbarWidth === 'none'""")
+        switch.select_option("t")
+        last = page.get_by_role("tab", name="Board t")
+        expect(last).to_have_attribute("aria-selected", "true")
+        expect(last).to_be_in_viewport(ratio=0.99)
+        last.press("Home")
+        expect(page.get_by_role("tab", name="Board a")).to_be_focused()
+        expect(last).to_have_attribute("aria-selected", "true")
+        page.close()
+
+
 def check(browser):
     page = browser.new_page(viewport={"width": 1366, "height": 768}, service_workers="block")
     errors = []
@@ -220,5 +244,6 @@ if __name__ == "__main__":
         with launch(playwright, args.channel) as browser:
             check(browser)
             check_topics(browser)
+            check_board_menu(browser)
             if args.measure > 0:
                 measure(browser, args.measure)

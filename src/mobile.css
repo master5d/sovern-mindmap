@@ -4,7 +4,7 @@
   --dock: max(8px, env(safe-area-inset-bottom));
 }
 .compact-board .board-brand,
-.compact-board [role=tablist] {
+.compact-board .board-tabs {
   top: 8px;
   left: 8px;
   padding: 4px;
@@ -12,14 +12,16 @@
 }
 .compact-board .board-brand > div > :not(button) { display: none; }
 .compact-board .board-brand button { margin: 0; width: 100px; height: 38px; white-space: nowrap; }
-.compact-board [role=tablist] {
+.compact-board .board-tabs {
+  position: absolute;
+  z-index: 20;
+  background: var(--bg-surface);
+  border-radius: 14px;
   left: 126px;
   max-width: calc(100% - 134px);
 }
 .compact-board [role=tab] { flex-shrink: 0; min-height: 38px; }
 .compact-board [title="New board"] {
-  position: sticky;
-  right: 0;
   background: var(--bg-surface);
   padding: 11px;
 }

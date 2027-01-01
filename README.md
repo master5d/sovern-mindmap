@@ -176,6 +176,7 @@ Lab View is a separate, read-only example with 24 fictional projects, 11 service
 - The browser stores user boards in local storage for the current origin. Desktop boards use the app data directory. Use **Save canvas** to keep a separate JSON Canvas copy.
 - **Done** saves the active editable board immediately. On a failed write, keep the tab open and choose **Retry** or **Save copy**.
 - File-backed tabs mirror local files. Edit those files through their source application or MCP. Temporary changes in a mirror are not saved to the source.
+- Open **All boards** next to **+** to switch directly to any board. The active tab comes into view automatically.
 - Use the arrow keys to focus a tab, Enter or Space to activate it, and F2 to rename it.
 
 ## Optional integrations

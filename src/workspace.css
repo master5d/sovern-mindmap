@@ -9,14 +9,14 @@
 .map-head strong,.map-head>button,.map-foot>button { display:flex; align-items:center; gap:7px; font-weight:600 }
 .map-head strong { letter-spacing:.08em; font-size:16px }
 .map-head strong svg,.map-foot>svg { color:var(--accent); flex-shrink:0 }
-.map-head>button,.map-foot>button,.map-head select,.workspace .board-tools>button {
+.map-head>button,.map-foot>button,.map-head>select,.workspace .board-tools>button {
   border-radius:10px; padding:9px 12px; background:var(--bg-hover); cursor:pointer;
 }
-.map-head select { text-transform:capitalize; color:var(--text-primary); background-color:var(--bg-surface) }
+.map-head>select { text-transform:capitalize; color:var(--text-primary); background-color:var(--bg-surface) }
 .map-head>button:hover,.map-foot>button:hover,.map-head>button[aria-pressed=true],.map-foot>button[aria-expanded=true] {
   color:var(--accent); background:color-mix(in srgb,var(--accent) 12%,transparent)
 }
-.map-head [role=tablist],.agent-label { position:static; flex:1; min-width:0; max-width:none; box-shadow:none; border:0; padding:0 }
+.map-head .board-tabs,.agent-label { position:static; flex:1; min-width:0; max-width:none; box-shadow:none; border:0; padding:0 }
 .map-foot>span { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis }
 .map-foot .edit-actions { position:static; translate:none; transform:none; padding:3px; border:0; box-shadow:none; margin:auto }
 .map-pop { bottom:72px; right:14px; width:min(360px,90vw); max-height:60vh; overflow:auto; border-radius:16px; padding:20px; box-shadow:0 8px 40px #17255429 }
@@ -36,11 +36,38 @@
 @media(max-width:1000px) {
   .map-head,.map-foot { gap:6px; padding-inline:8px; font-size:12px }
   .map-head strong { font-size:13px }
-  .map-head>button,.map-foot>button,.map-head select { padding:7px }
-  .map-head>div:not([role]) button { padding:5px }
+  .map-head>button,.map-foot>button,.map-head>select { padding:7px }
+  .map-head>div:not(.board-tabs) button { padding:5px }
 }
 @media(max-width:720px) {
-  .map-head,.map-foot { overflow-x:auto }
-  .map-head [role=tablist],.agent-label { min-width:140px }
+  .map-foot { overflow-x:auto }
+  .map-head strong,.map-head>button { font-size:0; gap:0 }
+  .map-head>select { max-width:86px }
+  .map-head .agent-label { overflow:hidden; text-overflow:ellipsis }
   .map-foot>span { min-width:130px }
 }
+
+.board-tabs [role=tablist] {
+  display:flex; gap:4px; align-items:center; min-width:0; overflow-x:auto;
+  scrollbar-width:none; overscroll-behavior-x:contain;
+}
+.board-tabs [role=tablist]::-webkit-scrollbar { display:none }
+.board-tabs [role=tab] { flex:none; max-width:min(100%, 18rem) }
+.board-tabs input { min-width:0 }
+.board-switch {
+  position:relative; display:grid; place-items:center; flex:none;
+  width:30px; height:30px; border-radius:9px; color:var(--text-secondary);
+}
+.board-switch:hover { background:var(--bg-hover) }
+.board-switch:focus-within { outline:2px solid var(--accent) }
+.board-switch select { position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer }
+@media(max-width:500px) {
+  .map-head { flex-wrap:wrap; height:82px; row-gap:0; justify-content:space-between }
+  .map-head .board-tabs,.map-head .agent-label { order:1; flex:0 0 100% }
+  .map-head>div:not(.board-tabs) { padding-inline:0 }
+  .workspace>.react-flow { top:82px; height:calc(100% - 146px)!important }
+  .workspace .board-tools,.workspace:not(:has(.board-tools)) .node-details { top:86px }
+  .workspace .board-shapes,.workspace:has(.board-tools) .node-details,
+  .workspace:has(.board-tools) [data-export-root] { top:146px }
+}
+.board-tools,.map-foot { scrollbar-width:none }

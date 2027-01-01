@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import type React from 'react';
-import { Plus, X, Palette, FileText } from 'lucide-react';
+import { Plus, X, ChevronDown, Palette, FileText } from 'lucide-react';
 import { useWorkflowStore } from '../store/useWorkflowStore';
 import type { BoardMeta } from '../store/useWorkflowStore';
 
@@ -33,6 +33,21 @@ export function TabBar({ pendingCount }: { pendingCount: number }) {
       restoreFocus.current = null;
     }
   }, [editingId]);
+
+  const tabs = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const list = tabs.current;
+    if (!list) return;
+    const reveal = () => {
+      const selected = list.querySelector<HTMLElement>('[aria-selected=true]');
+      selected?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+    };
+    reveal();
+    if (typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(reveal);
+    observer.observe(list);
+    return () => observer.disconnect();
+  }, [activeBoardId, boards.length]);
 
   if (boards.length === 0) return null; // boards not initialized yet
 
@@ -75,92 +90,97 @@ export function TabBar({ pendingCount }: { pendingCount: number }) {
   };
 
   return (
-    <div
-      role="tablist"
-      aria-label="Boards"
-      // top row, right of the SOVRN brand plate (brand ≈416px wide; left-6 + 28rem clears it).
-      // NOT top-left below the brand: the vertically-centered ShapeLibrary rides up under it
-      // on short viewports and intercepts clicks.
-      className="absolute top-6 left-[28rem] z-20 flex items-center gap-1 bg-surface/80 backdrop-blur-xl p-1.5 border border-edge rounded-2xl shadow-2xl max-w-[45vw] overflow-x-auto"
-    >
-      {boards.map((b, index) => {
-        const active = b.id === activeBoardId;
-        return (
-          <div
-            key={b.id}
-            role="tab"
-            aria-selected={active}
-            tabIndex={active ? 0 : -1}
-            onKeyDown={(e) => onTabKey(e, b, index)}
-            onClick={() => { if (!active) void switchBoard(b.id); }}
-            onDoubleClick={() => { setEditingId(b.id); setDraft(b.name); }}
-            className={`group focus-visible:outline-2 focus-visible:outline-accent focus-visible:-outline-offset-2 flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap select-none cursor-pointer transition-colors ${
-              active ? 'bg-hover text-primary' : 'text-secondary hover:bg-hover'
-            }`}
-          >
-            {b.kind === 'review' && <Palette size={12} className="text-accent shrink-0" />}
-            {b.kind === 'file' && (
-              <FileText
-                size={12}
-                className="text-secondary shrink-0"
-                aria-label={
-                  b.writable
-                    ? 'живой борд: правки уходят в fb.mjs'
-                    : 'живой борд из файла: правки не сохраняются'
-                }
-              />
-            )}
-            {b.kind === 'file' && b.sourceError && (
-              // Причина в разметке, а не только в консоли: молчащая вкладка
-              // читается как «борд пуст», а он не прочитан.
-              // shrink-0 отменён нарочно: путь+текст исключения файловой системы
-              // легко раздувают одну вкладку и выталкивают остальные за край
-              // прокрутки — эта вкладка обязана ужиматься наравне с другими.
-              <span
-                className="text-danger min-w-0 max-w-[9rem] truncate text-[10px]"
-                title={b.sourceError}
-              >
-                ⚠ {b.sourceError}
-              </span>
-            )}
-            {editingId === b.id ? (
-              <input
-                autoFocus
-                value={draft}
-                onChange={(e) => setDraft(e.target.value)}
-                onKeyDown={onRenameKey(b.id)}
-                onBlur={() => commitRename(b.id)}
-                onClick={(e) => e.stopPropagation()}
-                className="w-24 bg-transparent outline-none border-b border-edge text-primary text-xs"
-              />
-            ) : (
-              <span>{b.name}</span>
-            )}
-            {b.kind === 'review' && pendingCount > 0 && (
-              <span
-                aria-label={`${pendingCount} pending`}
-                className="min-w-4 h-4 px-1 rounded-full bg-accent text-white text-[10px] font-bold leading-none flex items-center justify-center shrink-0"
-              >
-                {pendingCount}
-              </span>
-            )}
-            {canCloseBoard(b, boards) && (
-              <button
-                title={`Close ${b.name}`}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  if (window.confirm(`Delete board «${b.name}»? Its content will be removed.`)) {
-                    void deleteBoard(b.id);
+    <div className="board-tabs flex items-center gap-1">
+      <div ref={tabs} role="tablist" aria-label="Boards">
+        {boards.map((b, index) => {
+          const active = b.id === activeBoardId;
+          return (
+            <div
+              key={b.id}
+              role="tab"
+              aria-selected={active}
+              tabIndex={active ? 0 : -1}
+              onKeyDown={(e) => onTabKey(e, b, index)}
+              onClick={() => { if (!active) void switchBoard(b.id); }}
+              onDoubleClick={() => { setEditingId(b.id); setDraft(b.name); }}
+              className={`group focus-visible:outline-2 focus-visible:outline-accent focus-visible:-outline-offset-2 flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap select-none cursor-pointer transition-colors ${
+                active ? 'bg-hover text-primary' : 'text-secondary hover:bg-hover'
+              }`}
+            >
+              {b.kind === 'review' && <Palette size={12} className="text-accent shrink-0" />}
+              {b.kind === 'file' && (
+                <FileText
+                  size={12}
+                  className="text-secondary shrink-0"
+                  aria-label={
+                    b.writable
+                      ? 'живой борд: правки уходят в fb.mjs'
+                      : 'живой борд из файла: правки не сохраняются'
                   }
-                }}
-                className="opacity-0 group-hover:opacity-100 focus:opacity-100 text-muted hover:text-primary transition-opacity shrink-0"
-              >
-                <X size={12} />
-              </button>
-            )}
-          </div>
-        );
-      })}
+                />
+              )}
+              {b.kind === 'file' && b.sourceError && (
+                // Причина в разметке, а не только в консоли: молчащая вкладка
+                // читается как «борд пуст», а он не прочитан.
+                // shrink-0 отменён нарочно: путь+текст исключения файловой системы
+                // легко раздувают одну вкладку и выталкивают остальные за край
+                // прокрутки — эта вкладка обязана ужиматься наравне с другими.
+                <span
+                  className="text-danger min-w-0 max-w-[9rem] truncate text-[10px]"
+                  title={b.sourceError}
+                >
+                  ⚠ {b.sourceError}
+                </span>
+              )}
+              {editingId === b.id ? (
+                <input
+                  autoFocus
+                  value={draft}
+                  onChange={(e) => setDraft(e.target.value)}
+                  onKeyDown={onRenameKey(b.id)}
+                  onBlur={() => commitRename(b.id)}
+                  onClick={(e) => e.stopPropagation()}
+                  className="w-24 bg-transparent outline-none border-b border-edge text-primary text-xs"
+                />
+              ) : (
+                <span className="truncate" title={b.name}>{b.name}</span>
+              )}
+              {b.kind === 'review' && pendingCount > 0 && (
+                <span
+                  aria-label={`${pendingCount} pending`}
+                  className="min-w-4 h-4 px-1 rounded-full bg-accent text-white text-[10px] font-bold leading-none flex items-center justify-center shrink-0"
+                >
+                  {pendingCount}
+                </span>
+              )}
+              {canCloseBoard(b, boards) && (
+                <button
+                  title={`Close ${b.name}`}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    if (window.confirm(`Delete board «${b.name}»? Its content will be removed.`)) {
+                      void deleteBoard(b.id);
+                    }
+                  }}
+                  className="opacity-0 group-hover:opacity-100 focus:opacity-100 text-muted hover:text-primary transition-opacity shrink-0"
+                >
+                  <X size={12} />
+                </button>
+              )}
+            </div>
+          );
+        })}
+      </div>
+      {boards.length > 1 && (
+        <label className="board-switch" title="All boards">
+          <ChevronDown size={16} />
+          <select aria-label="All boards" value={activeBoardId ?? ''}
+            onChange={e => void switchBoard(e.target.value)}
+            onKeyDown={e => e.stopPropagation()}>
+            {boards.map(board => <option key={board.id} value={board.id}>{board.name}</option>)}
+          </select>
+        </label>
+      )}
       <button
         title="New board"
         onClick={() => void createBoard()}
