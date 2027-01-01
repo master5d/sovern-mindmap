@@ -1,8 +1,8 @@
 // @vitest-environment node
-import { afterEach, beforeEach, expect, it } from 'vitest';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { beforeEach, expect, it } from 'vitest';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { tmpdir } from 'node:os';
+import { tempDir } from '../test/tempDir';
 import { CanvasSession } from './canvasSession';
 import { boardSourceId } from './boardSources';
 import { runCanvasTool } from './canvasTool';
@@ -18,13 +18,12 @@ const tool = (command: string, options: Record<string, unknown> = {}) =>
   runCanvasTool(session, { command, board: boardSourceId(board), ...options });
 
 beforeEach(() => {
-  dir = mkdtempSync(join(tmpdir(), 'canvas-codes-'));
+  dir = tempDir('canvas-codes-');
   board = join(dir, 'a.canvas');
   source = join(dir, 'b.canvas');
   for (const file of [board, source]) writeFileSync(file, initial);
   session = new CanvasSession([board, source]);
 });
-afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
 it('scopes capture to one session and board, with explicit > marker > default > wildcard', () => {
   expect(runCli(['codes'])).toMatchObject({ codes: expect.arrayContaining(['idea', 'open issue']) });

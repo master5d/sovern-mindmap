@@ -1,7 +1,7 @@
 // @vitest-environment node
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { mkdtempSync, rmSync, writeFileSync, mkdirSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { writeFileSync, mkdirSync } from 'node:fs';
+import { tempDir } from '../test/tempDir';
 import { join } from 'node:path';
 
 const { brokenDirPath } = vi.hoisted(() => ({ brokenDirPath: { current: null as string | null } }));
@@ -29,10 +29,7 @@ let dir: string;
 const touch = (p: string) => writeFileSync(p, '{"nodes":[],"edges":[]}', 'utf8');
 
 beforeEach(() => {
-  dir = mkdtempSync(join(tmpdir(), 'board-sources-'));
-});
-afterEach(() => {
-  rmSync(dir, { recursive: true, force: true });
+  dir = tempDir('board-sources-');
 });
 
 describe('resolveBoardPaths', () => {

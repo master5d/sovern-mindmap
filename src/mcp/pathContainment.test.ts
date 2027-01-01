@@ -1,5 +1,5 @@
-import { mkdirSync, mkdtempSync, symlinkSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { mkdirSync, symlinkSync, writeFileSync } from 'node:fs';
+import { tempDir } from '../test/tempDir';
 import { join, resolve, sep } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { realpathDeepest, resolveContained } from './pathContainment';
@@ -60,7 +60,7 @@ describe('resolveContained', () => {
   });
 
   it('на настоящем симлинке ведёт себя так же (если ОС даёт его создать)', () => {
-    const base = mkdtempSync(join(tmpdir(), 'contain-'));
+    const base = tempDir('contain-');
     const root = join(base, 'root');
     const outside = join(base, 'outside');
     mkdirSync(root, { recursive: true });

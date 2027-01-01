@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { mkdtempSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { writeFileSync } from 'node:fs';
+import { tempDir } from '../test/tempDir';
 import { join } from 'node:path';
 import type { VibeConfig, VibeRunner } from './vibeCheck';
 
@@ -10,8 +10,8 @@ describe('vibeCheck', () => {
   let cfg: VibeConfig;
 
   beforeEach(() => {
-    process.env.SOVERN_ARTIFACT_DIR = mkdtempSync(join(tmpdir(), 'sovern-vibecheck-'));
-    root = mkdtempSync(join(tmpdir(), 'sovern-shots-'));
+    process.env.SOVERN_ARTIFACT_DIR = tempDir('sovern-vibecheck-');
+    root = tempDir('sovern-shots-');
     shot = join(root, 'node.png');
     writeFileSync(shot, 'png-bytes');
     cfg = { python: 'py-test', script: 'C:/x/taste_mood.py', index: 'C:/x/_derived/mood', fileRoot: root, timeoutMs: 1234 };
@@ -69,7 +69,7 @@ describe('vibeCheck', () => {
   it('refuses a screenshot outside the allowed root, without running Python', async () => {
     const { recordVibe } = await import('./vibeCheck');
     const a = await seedArtifact();
-    const outside = join(mkdtempSync(join(tmpdir(), 'sovern-elsewhere-')), 'secret.png');
+    const outside = join(tempDir('sovern-elsewhere-'), 'secret.png');
     writeFileSync(outside, 'x');
     const runner = runnerOf(JSON.stringify(ok));
     await expect(recordVibe({ artifactId: a.id, file: outside, ref: 'c1' }, cfg, runner))

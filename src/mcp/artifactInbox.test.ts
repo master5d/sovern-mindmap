@@ -1,10 +1,10 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { mkdtempSync, appendFileSync, mkdirSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { appendFileSync, mkdirSync } from 'node:fs';
+import { tempDir } from '../test/tempDir';
 import { join } from 'node:path';
 
 describe('artifactInbox', () => {
-  beforeEach(() => { process.env.SOVERN_ARTIFACT_DIR = mkdtempSync(join(tmpdir(), 'sovern-inbox-')); });
+  beforeEach(() => { process.env.SOVERN_ARTIFACT_DIR = tempDir('sovern-inbox-'); });
 
   it('append+read roundtrip', async () => {
     const { appendArtifact, readArtifacts } = await import('./artifactInbox');

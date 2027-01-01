@@ -1,6 +1,6 @@
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { mkdtempSync, rmSync, writeFileSync, mkdirSync, utimesSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { describe, it, expect, beforeEach } from 'vitest';
+import { writeFileSync, mkdirSync, utimesSync } from 'node:fs';
+import { tempDir } from '../test/tempDir';
 import { join } from 'node:path';
 import { boardSourceId, normalizeBoardPath } from './boardSources';
 import { readBoardIndex, fbCliFor, clearBoardNameCache } from './boardIndex';
@@ -11,11 +11,8 @@ const board = (nodes: unknown[] = [], metadata?: Record<string, string>) =>
   JSON.stringify({ ...(metadata ? { metadata } : {}), nodes, edges: [] });
 
 beforeEach(() => {
-  dir = mkdtempSync(join(tmpdir(), 'board-index-'));
+  dir = tempDir('board-index-');
   clearBoardNameCache();
-});
-afterEach(() => {
-  rmSync(dir, { recursive: true, force: true });
 });
 
 describe('readBoardIndex', () => {

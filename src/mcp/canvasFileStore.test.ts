@@ -1,6 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import {
-  mkdtempSync,
   mkdirSync,
   rmSync,
   readFileSync,
@@ -9,7 +8,7 @@ import {
   existsSync,
   utimesSync,
 } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { tempDir } from '../test/tempDir';
 import { join } from 'node:path';
 import {
   CanvasFileStore,
@@ -77,12 +76,8 @@ let dir: string;
 let boardPath: string;
 
 beforeEach(() => {
-  dir = mkdtempSync(join(tmpdir(), 'canvas-store-'));
+  dir = tempDir('canvas-store-');
   boardPath = join(dir, 'board.canvas');
-});
-
-afterEach(() => {
-  rmSync(dir, { recursive: true, force: true });
 });
 
 const writeFixture = () =>
@@ -94,14 +89,13 @@ describe('resolveBoardPath: MCP пишет в ЕДИНСТВЕННУЮ пишу�
   let tmp: string;
 
   beforeEach(() => {
-    tmp = mkdtempSync(join(tmpdir(), 'resolve-board-'));
+    tmp = tempDir('resolve-board-');
   });
   afterEach(() => {
     if (prevOne === undefined) delete process.env.SOVERN_BOARD;
     else process.env.SOVERN_BOARD = prevOne;
     if (prevMany === undefined) delete process.env.SOVERN_BOARDS;
     else process.env.SOVERN_BOARDS = prevMany;
-    rmSync(tmp, { recursive: true, force: true });
   });
 
   it('SOVERN_BOARD чтится как и раньше', () => {

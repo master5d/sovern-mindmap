@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { mkdtempSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { writeFileSync } from 'node:fs';
+import { tempDir } from '../test/tempDir';
 import { join } from 'node:path';
 import type { VibeConfig } from './vibeCheck';
 
@@ -9,7 +9,7 @@ describe('vibeRefs', () => {
   const put = (name: string, obj: unknown) => writeFileSync(join(idx, name), typeof obj === 'string' ? obj : JSON.stringify(obj), 'utf8');
 
   beforeEach(() => {
-    idx = mkdtempSync(join(tmpdir(), 'sovern-moodidx-'));
+    idx = tempDir('sovern-moodidx-');
   });
 
   const centroids = (refs: Record<string, number>, radius: Record<string, number>) =>

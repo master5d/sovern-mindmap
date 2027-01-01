@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { existsSync, mkdtempSync, readdirSync, readFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { tempDir } from '../test/tempDir';
 import { join } from 'node:path';
 import type { VibeConfig, VibeRunner } from './vibeCheck';
 
@@ -17,9 +17,9 @@ describe('vibe: png data-URL input', () => {
   const shots = () => (existsSync(shotsDir()) ? readdirSync(shotsDir()) : []);
 
   beforeEach(() => {
-    dir = mkdtempSync(join(tmpdir(), 'sovern-vibeshot-'));
+    dir = tempDir('sovern-vibeshot-');
     process.env.SOVERN_ARTIFACT_DIR = dir;
-    cfg = { python: 'py-test', script: 'C:/x/taste_mood.py', index: 'C:/x/_derived/mood', fileRoot: mkdtempSync(join(tmpdir(), 'sovern-root-')), timeoutMs: 1000 };
+    cfg = { python: 'py-test', script: 'C:/x/taste_mood.py', index: 'C:/x/_derived/mood', fileRoot: tempDir('sovern-root-'), timeoutMs: 1000 };
   });
 
   async function seed() {

@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { readFileSync } from 'node:fs';
+import { tempDir } from '../test/tempDir';
 import { join } from 'node:path';
 import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client';
 import { InMemoryTransport, createMcpHandler } from '@modelcontextprotocol/server';
@@ -53,7 +53,7 @@ const SERVER_INFO_KEY = 'io.modelcontextprotocol/serverInfo';
 
 describe('sovern-canvas protocol, a 2025 client that asks for 2025-06-18 (what Claude Code sends)', () => {
   it('is answered in 2025-06-18 with the identity and capabilities the v1 server gave', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'sovern-protocol-'));
+    const dir = tempDir('sovern-protocol-');
     const [clientSide, serverSide] = InMemoryTransport.createLinkedPair();
     const server = buildServer(new CanvasFileStore(join(dir, 'board.canvas')));
     try {
@@ -72,7 +72,6 @@ describe('sovern-canvas protocol, a 2025 client that asks for 2025-06-18 (what C
       expect(result).toEqual(golden.initialize);
     } finally {
       await server.close();
-      rmSync(dir, { recursive: true, force: true });
     }
   });
 });
@@ -88,10 +87,9 @@ describe('sovern-canvas protocol, 2026-07-28 wire', () => {
   let handler: ReturnType<typeof createMcpHandler>;
 
   beforeEach(() => {
-    dir = mkdtempSync(join(tmpdir(), 'sovern-protocol-'));
+    dir = tempDir('sovern-protocol-');
     handler = createMcpHandler(() => buildServer(new CanvasFileStore(join(dir, 'board.canvas'))));
   });
-  afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
   const post = async (method: string, params: Record<string, unknown> = {}) => {
     const res = await handler.fetch(
@@ -129,7 +127,7 @@ describe.each(ERAS)('sovern-canvas protocol, era $era', ({ revision, serverMeta,
   const prevDir = process.env.SOVERN_ARTIFACT_DIR;
 
   beforeEach(async () => {
-    dir = mkdtempSync(join(tmpdir(), 'sovern-protocol-'));
+    dir = tempDir('sovern-protocol-');
     process.env.SOVERN_ARTIFACT_DIR = dir;
     conn = await connect(new CanvasFileStore(join(dir, 'board.canvas')));
   });
@@ -138,7 +136,6 @@ describe.each(ERAS)('sovern-canvas protocol, era $era', ({ revision, serverMeta,
     await conn.close();
     if (prevDir === undefined) delete process.env.SOVERN_ARTIFACT_DIR;
     else process.env.SOVERN_ARTIFACT_DIR = prevDir;
-    rmSync(dir, { recursive: true, force: true });
   });
 
   it(`negotiates the ${revision} revision`, () => {

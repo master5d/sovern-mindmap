@@ -1,7 +1,7 @@
-import { afterEach, beforeEach, expect, it } from 'vitest';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { beforeEach, expect, it } from 'vitest';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { tmpdir } from 'node:os';
+import { tempDir } from '../test/tempDir';
 import { Readable } from 'node:stream';
 import type { ViteDevServer } from 'vite';
 import { agentBoardPlugin } from '../../scripts/agentBoard';
@@ -16,11 +16,10 @@ const cli = (...args: string[]) => runCli([...args, '--board', board]);
 const write = (...args: string[]) => cli(...args, '--revision', readBoard(board).revision);
 
 beforeEach(() => {
-  dir = mkdtempSync(join(tmpdir(), 'cli-board-'));
+  dir = tempDir('cli-board-');
   board = join(dir, 'sample.canvas');
   writeFileSync(board, initial);
 });
-afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
 it('supports precise CLI editing, rollup, search and explicit cascading', () => {
   write('create', '--label', 'Mint', '--budget', '3', '--parent', 'one');

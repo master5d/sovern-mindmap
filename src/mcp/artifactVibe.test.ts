@@ -1,10 +1,8 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { mkdtempSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { tempDir } from '../test/tempDir';
 
 describe('artifact vibe ledger', () => {
-  beforeEach(() => { process.env.SOVERN_ARTIFACT_DIR = mkdtempSync(join(tmpdir(), 'sovern-vibe-')); });
+  beforeEach(() => { process.env.SOVERN_ARTIFACT_DIR = tempDir('sovern-vibe-'); });
 
   const result = { verdict: 'inside' as const, dist: 0.18, radius_p90: 0.22, ref: 'c1', view: 'both' };
 
